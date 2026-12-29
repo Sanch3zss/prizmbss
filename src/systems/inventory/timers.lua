@@ -8,6 +8,30 @@ function setCachedTime(name, value)
 end
 
 function isMobReady(spawner, strict)
+	if not spawner then
+		return
+	end
+	if spawner.Name == "CoconutCrab" and Objects and next(Objects.cococrab) ~= nil then
+		if getCachedTime(spawner.Name) then
+			setCachedTime(spawner.Name, nil)
+		end
+		return
+	end
+	if spawner.timer then
+		if not spawner.timer.Visible then
+			if getCachedTime(spawner.Name) then
+				setCachedTime(spawner.Name, nil)
+			end
+			return
+		end
+		if not strict then
+			return true
+		end
+		local liveText = string.match(spawner.timer.Text or "", ":%s*(.+)$")
+		if liveText and liveText ~= "" then
+			return liveText
+		end
+	end
 	if getCachedTime(spawner.Name) then
 		local now = os.time()
 		if getCachedTime(spawner.Name) >= now then
@@ -26,14 +50,12 @@ function isMobReady(spawner, strict)
 			end
 			return math.floor(elapsed) .. "s"
 		end
-		if not spawner.timer.Visible then
-			setCachedTime(spawner.Name, nil)
-			return
-		end
 		setCachedTime(spawner.Name, nil)
 	else
 		local spawnDelay
-		if spawner.MonsterType == "Spider" or spawner.MonsterType == "Mantis" or spawner.MonsterType == "Scorpion" then
+		if spawner.MonsterType == "Coconut Crab" then
+			spawnDelay = 0
+		elseif spawner.MonsterType == "Spider" or spawner.MonsterType == "Mantis" or spawner.MonsterType == "Scorpion" then
 			spawnDelay = 150
 		elseif spawner.MonsterType == "Werewolf" or spawner.MonsterType == "Commando Chick" then
 			spawnDelay = 240
