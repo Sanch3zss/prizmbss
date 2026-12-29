@@ -27,7 +27,9 @@ if workspace:FindFirstChild("Collectibles") then
 			Objects.tokenlink[child] = true
 		else
 			Objects.tokens[child] = os.clock()
-			Inventory.TrackLoot(texture, child.Position)
+			if Inventory.TrackLoot then
+				Inventory.TrackLoot(texture, child.Position)
+			end
 		end
 	end))
 	Connections:Add("collectibles2", workspace.Collectibles.ChildRemoved:Connect(function(child)

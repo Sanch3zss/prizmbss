@@ -63,11 +63,46 @@ local function bootstrap()
 			end
 			lastErr = err
 			if attempt < 3 then
-				task.wait(0.5 * attempt)
+				task.wait(0.3 * attempt)
 			end
 		end
 
 		error(string.format("[Prizm] Failed to fetch '%s' from %s (%s)", relPath, url, tostring(lastErr)), 2)
+	end
+
+	function Loader.prefetch(relPaths, concurrency)
+		local total = #relPaths
+		if total == 0 then
+			return
+		end
+		local nextIdx = 1
+		local finished = 0
+		local firstErr = nil
+		local workers = math.min(concurrency or 20, total)
+
+		for _ = 1, workers do
+			task.spawn(function()
+				while true do
+					local idx = nextIdx
+					if idx > total or firstErr then
+						break
+					end
+					nextIdx = idx + 1
+					local ok, err = pcall(Loader.fetch, relPaths[idx])
+					if not ok and not firstErr then
+						firstErr = err
+					end
+					finished += 1
+				end
+			end)
+		end
+
+		while finished < total and not firstErr do
+			task.wait()
+		end
+		if firstErr then
+			error(firstErr, 0)
+		end
 	end
 
 	function Loader.compile(source, chunkName, env)
@@ -101,6 +136,15 @@ local function bootstrap()
 	if type(manifest) ~= "table" then
 		error("[Prizm] src/manifest.lua did not return a table", 0)
 	end
+
+	local relPaths = {}
+	for _, entry in ipairs(manifest) do
+		local modPath = type(entry) == "string" and entry or (type(entry) == "table" and entry.path)
+		if modPath then
+			table.insert(relPaths, "src/" .. modPath .. ".lua")
+		end
+	end
+	Loader.prefetch(relPaths, 20)
 
 	for _, entry in ipairs(manifest) do
 		local modPath, envName
