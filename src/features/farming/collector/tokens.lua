@@ -82,7 +82,7 @@ function collectLinkToken(token)
 	getHumanoid():MoveTo(token.Position)
 	local startTime = os.clock()
 	local tries = Inventory.tokenTries[token] or 0
-	local giveUpAt = startTime + math.min(1 + distanceTo(token.Position, true) / getHumanoid().WalkSpeed, 8)
+	local giveUpAt = startTime + math.min(1.5 + distanceTo(token.Position, true) / math.max(getHumanoid().WalkSpeed, 16), 8)
 	local stayTime = 0.1 + tries * 0.25
 	local touchTime = nil
 	local runsThrough = getHumanoid().WalkSpeed <= 50
@@ -98,13 +98,21 @@ function collectLinkToken(token)
 			end
 		elseif (position - lastPosition).Magnitude > 1 then
 			lastPosition, movedAt = position, os.clock()
+			getHumanoid():MoveTo(token.Position)
 		elseif os.clock() - movedAt > 0.25 then
-			local direction = ((token.Position - position) * Vector3.new(1, 0, 1)).Unit
-			local side = Vector3.new(-direction.Z, 0, direction.X) * (if tries % 2 == 0 then 1 else -1)
-			local duration = math.min(10 / getHumanoid().WalkSpeed, 0.6)
-			detourUntil = os.clock() + duration
-			giveUpAt = math.min(giveUpAt + duration, startTime + 8)
-			getHumanoid():MoveTo(position + side * 12)
+			local flatOffset = (token.Position - position) * Vector3.new(1, 0, 1)
+			if flatOffset.Magnitude > 0.1 then
+				local direction = flatOffset.Unit
+				local side = Vector3.new(-direction.Z, 0, direction.X) * (if tries % 2 == 0 then 1 else -1)
+				local duration = math.min(10 / math.max(getHumanoid().WalkSpeed, 16), 0.6)
+				detourUntil = os.clock() + duration
+				giveUpAt = math.min(giveUpAt + duration, startTime + 8)
+				getHumanoid():MoveTo(position + side * 12)
+			else
+				getHumanoid():MoveTo(token.Position)
+			end
+		else
+			getHumanoid():MoveTo(token.Position)
 		end
 	end
 
@@ -116,11 +124,14 @@ function collectLinkToken(token)
 		if distance < 4 then
 			touchTime = touchTime or os.clock()
 			getHumanoid():MoveTo(token.Position)
-		elseif not touchTime then
+		else
+			if touchTime and distance > 6 then
+				touchTime = nil
+			end
 			walkAroundObstacle()
 		end
 		local collected = Inventory.IsCollected(token)
-		local leaveTime = 3 / getHumanoid().WalkSpeed
+		local leaveTime = 3 / math.max(getHumanoid().WalkSpeed, 16)
 		local canPass = touchTime and runsThrough and distance < 1.5 and os.clock() - touchTime + leaveTime >= stayTime
 		local passed = touchTime and (canPass or os.clock() - touchTime > 1)
 		if collected then

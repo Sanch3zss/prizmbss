@@ -11,8 +11,12 @@ if workspace:FindFirstChild("Collectibles") then
 		State.fasttween = nil
 	end
 
-	Connections:Add("collectibles", workspace.Collectibles.ChildAdded:Connect(function(child)
-		local texture = child.FrontDecal.Texture
+	local function registerCollectible(child)
+		local decal = child:FindFirstChild("FrontDecal") or child:WaitForChild("FrontDecal", 2)
+		if not decal or not child.Parent then
+			return
+		end
+		local texture = decal.Texture
 		local rare = Settings.detected.fastraretween and not State.stop and not State.fasttween and not State.stopfasttween
 		if rare then
 			local matched = string.match(texture, "%d+")
@@ -31,7 +35,12 @@ if workspace:FindFirstChild("Collectibles") then
 				Inventory.TrackLoot(texture, child.Position)
 			end
 		end
-	end))
+	end
+
+	Connections:Add("collectibles", workspace.Collectibles.ChildAdded:Connect(registerCollectible))
+	for _, child in ipairs(workspace.Collectibles:GetChildren()) do
+		task.spawn(registerCollectible, child)
+	end
 	Connections:Add("collectibles2", workspace.Collectibles.ChildRemoved:Connect(function(child)
 		Objects.tokenlink[child] = nil
 		Objects.tokens[child] = nil

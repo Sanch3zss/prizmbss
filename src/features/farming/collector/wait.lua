@@ -13,14 +13,14 @@ function waitUntilGone(target, group, radius, keepWaiting, follow, tween, underC
 				if target.Name == true and group then
 					if (byId or Objects[group][target]) and (not byId or Objects[group][target.ID])
 						and (keepWaiting and 5 or 3) >= os.clock() - startTime and (keepWaiting or distanceTo(target.Position, true) >= (radius or 5)) then
-						if not tween and follow and (not underCloud or distanceTo(target.Position, true) > 6) then
+						if not tween and ((follow and (not underCloud or distanceTo(target.Position, true) > 6)) or distanceTo(target.Position, true) >= (radius or 5)) then
 							getHumanoid():MoveTo(target.Position)
 						end
 						continue
 					end
 				elseif (keepWaiting and 5 or 3) >= os.clock() - startTime then
 					if keepWaiting or distanceTo(target.Position, true) >= (radius or 5) then
-						if not tween and follow and (not underCloud or distanceTo(target.Position, true) > 6) then
+						if not tween and ((follow and (not underCloud or distanceTo(target.Position, true) > 6)) or distanceTo(target.Position, true) >= (radius or 5)) then
 							getHumanoid():MoveTo(target.Position)
 						end
 						continue
