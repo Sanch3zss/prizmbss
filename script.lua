@@ -1,19 +1,37 @@
 -- Made by Sanch3zss
 
-local BASE_URL = string.gsub(_G.PRIZM_BASE_URL or "https://raw.githubusercontent.com/Sanch3zss/prizmbss/main", "/+$", "")
+local REPO = "Sanch3zss/prizmbss"
+local BRANCH = "main"
+local MIRRORS = {
+	"https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH,
+	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. BRANCH,
+}
+if type(_G.PRIZM_BASE_URL) == "string" and _G.PRIZM_BASE_URL ~= "" then
+	table.insert(MIRRORS, 1, string.gsub(_G.PRIZM_BASE_URL, "/+$", ""))
+end
+
+local function isValidResponse(body)
+	if type(body) ~= "string" or #body == 0 then
+		return false
+	end
+	if string.find(body, "^%s*<!?[Dd][Oo][Cc][Tt][Yy][Pp][Ee]") or string.find(body, "^%s*<[Hh][Tt][Mm][Ll]") then
+		return false
+	end
+	return true
+end
 
 local function httpGetRaw(url)
 	local ok, body = pcall(function()
 		return game:HttpGet(url)
 	end)
-	if ok and type(body) == "string" and #body > 0 then
+	if ok and isValidResponse(body) then
 		return body
 	end
 
 	local req = (syn and syn.request) or http_request or request or (http and http.request)
 	if type(req) == "function" then
 		local ok2, res = pcall(req, { Url = url, Method = "GET" })
-		if ok2 and type(res) == "table" and res.StatusCode == 200 and type(res.Body) == "string" then
+		if ok2 and type(res) == "table" and res.StatusCode == 200 and isValidResponse(res.Body) then
 			return res.Body
 		end
 	end
@@ -24,8 +42,9 @@ end
 local function bootstrap()
 	local baseEnv = getfenv(0)
 	local Env = setmetatable({}, { __index = baseEnv })
+	local mirrorIndex = 1
 	Env.Prizm = Env
-	Env.PrizmConfig = { baseUrl = BASE_URL }
+	Env.PrizmConfig = { baseUrl = MIRRORS[mirrorIndex] }
 	Env.PrizmReload = bootstrap
 
 	local subEnvs = {}
@@ -53,21 +72,30 @@ local function bootstrap()
 			return cached
 		end
 
-		local url = BASE_URL .. "/" .. relPath
 		local lastErr
-		for attempt = 1, 3 do
-			local body, err = httpGetRaw(url)
-			if body then
-				Loader.cache[relPath] = body
-				return body
-			end
-			lastErr = err
-			if attempt < 3 then
-				task.wait(0.3 * attempt)
+		local startIdx = mirrorIndex
+		for offset = 0, #MIRRORS - 1 do
+			local idx = ((startIdx - 1 + offset) % #MIRRORS) + 1
+			local base = MIRRORS[idx]
+			local url = base .. "/" .. relPath
+			for attempt = 1, 2 do
+				local body, err = httpGetRaw(url)
+				if body then
+					if idx ~= mirrorIndex then
+						mirrorIndex = idx
+						Env.PrizmConfig.baseUrl = base
+					end
+					Loader.cache[relPath] = body
+					return body
+				end
+				lastErr = err
+				if attempt < 2 then
+					task.wait(0.25)
+				end
 			end
 		end
 
-		error(string.format("[Prizm] Failed to fetch '%s' from %s (%s)", relPath, url, tostring(lastErr)), 2)
+		error(string.format("[Prizm] Failed to fetch '%s' (%s)", relPath, tostring(lastErr)), 2)
 	end
 
 	function Loader.prefetch(relPaths, concurrency)
