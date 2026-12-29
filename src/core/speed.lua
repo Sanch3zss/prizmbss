@@ -32,6 +32,9 @@ function applyWalkSpeed()
 		walkspeed = math.min(gameSpeed * Settings.vars.walkspeed2, Settings.vars.walkspeedmax)
 	end
 	walkspeed = math.max(walkspeed, gameSpeed or 0)
+	if State.pathspeedcap then
+		walkspeed = math.min(walkspeed, State.pathspeedcap)
+	end
 	if math.abs(getHumanoid().WalkSpeed - walkspeed) > 0.01 then
 		setWalkSpeed(walkspeed)
 	end

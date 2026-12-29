@@ -93,26 +93,48 @@ function walkPath(position, placeName)
 		task.wait(1)
 		error("return", 0)
 	end
-	for _, part in ipairs(path) do
+	for index, part in ipairs(path) do
 		if State.break1 or getHumanoid().Health == 0 then
 			break
 		end
 		if part.Label ~= "" and part.Label ~= "Jump" and part.Label ~= "Jump1" then
 			State.traveluntil = nil
+			State.pathspeedcap = nil
 			SpecialMoves[part.Label](part.Position)
 			continue
 		end
 		local position = getRoot().Position
-		if part.Label == "Jump1" and getHumanoid().WalkSpeed > 55 then
-			task.wait(0.1)
+		local nextPart = path[index + 1]
+		local isJump = part.Label == "Jump" or part.Label == "Jump1"
+		local segVec = (part.Position - position) * Vector3.new(1, 0, 1)
+		local segDist = segVec.Magnitude
+		local segDir = segDist > 0.1 and segVec / segDist or nil
+		local sharpTurn = false
+		if nextPart and segDir then
+			local nextVec = (nextPart.Position - part.Position) * Vector3.new(1, 0, 1)
+			if nextVec.Magnitude > 0.1 and segDir:Dot(nextVec.Unit) < 0.5 then
+				sharpTurn = true
+			end
 		end
-		if part.Label == "Jump" or part.Label == "Jump1" then
+		local nextSpecial = nextPart and nextPart.Label ~= ""
+		local needsPrecision = isJump or sharpTurn or nextSpecial or not nextPart
+
+		if needsPrecision then
+			State.traveluntil = nil
+			State.pathspeedcap = isJump and 42 or 48
+			if getHumanoid().WalkSpeed > State.pathspeedcap then
+				setWalkSpeed(State.pathspeedcap)
+			end
+		else
+			State.pathspeedcap = nil
+		end
+
+		if isJump then
 			local startTime = os.clock()
 			while true do
 				local allowed = distanceTo(part.Position, true) > 4 and (getHumanoid().Jump or (getHumanoid():GetState() == Enum.HumanoidStateType.Freefall
 					or (getHumanoid():GetState() == Enum.HumanoidStateType.Landed or LocalPlayer.Character:FindFirstChild("Glider"))))
 				if allowed and os.clock() - startTime < 4 then
-					keepTravelSpeed(placeName)
 					RunService.Heartbeat:Wait()
 					continue
 				end
@@ -124,11 +146,30 @@ function walkPath(position, placeName)
 		end
 		getHumanoid():MoveTo(part.Position)
 		local count = 0
-		while distanceTo(part.Position, true) > 4 and RunService.Heartbeat:Wait() do
-			keepTravelSpeed(placeName)
+		while true do
+			local dist = distanceTo(part.Position, true)
+			local reachRadius = needsPrecision and 4 or math.clamp(4 + (getHumanoid().WalkSpeed - 40) * 0.08, 4, 8)
+			if dist <= reachRadius then
+				break
+			end
+			if not needsPrecision and segDir and dist < reachRadius + 4 then
+				local toTarget = (part.Position - getRoot().Position) * Vector3.new(1, 0, 1)
+				if toTarget:Dot(segDir) <= 0 then
+					break
+				end
+			end
+			local dt = RunService.Heartbeat:Wait()
+			if State.break1 or getHumanoid().Health == 0 then
+				break
+			end
+			if not needsPrecision then
+				keepTravelSpeed(placeName)
+			end
 			if distanceTo(position) < 0.1 then
-				count += RunService.Heartbeat:Wait()
-				if count > 0.1 then
+				count += dt
+				if count > 0.35 then
+					State.pathspeedcap = nil
+					State.traveluntil = nil
 					stopMovement()
 					return
 				end
@@ -138,6 +179,7 @@ function walkPath(position, placeName)
 			position = getRoot().Position
 		end
 	end
+	State.pathspeedcap = nil
 	State.traveluntil = nil
 end
 
