@@ -1,0 +1,10 @@
+VirtualInputManager = getService("VirtualInputManager")
+ReplicatedStorage = getService("ReplicatedStorage")
+UserInputService = getService("UserInputService")
+TeleportService = getService("TeleportService")
+LocalPlayer = getService("Players").LocalPlayer
+TweenService = getService("TweenService")
+HttpService = getService("HttpService")
+VirtualUser = getService("VirtualUser")
+RunService = getService("RunService")
+Lighting = getService("Lighting")

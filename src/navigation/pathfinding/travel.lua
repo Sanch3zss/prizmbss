@@ -1,0 +1,192 @@
+function tweenTo(position, slow, keepHeight)
+	if getHumanoid().Health == 0 then
+		error("return", 0)
+	end
+	local character = LocalPlayer.Character
+	local root = getRoot()
+	local humanoid = getHumanoid()
+	if State.bees and State.bees >= 15 and distanceTo(ShopPositions.GummyBearShop) < 500 then
+		getHumanoid().Health = 0
+		LocalPlayer.CharacterAdded:Wait()
+		task.wait(1)
+		error("return", 0)
+	end
+	if not keepHeight and State.bees then
+		local rayParams = RaycastParams.new()
+		rayParams.FilterDescendantsInstances = { workspace.Cave }
+		rayParams.FilterType = Enum.RaycastFilterType.Include
+		local offset = position - root.Position
+		if workspace:Raycast(root.Position, offset.unit * offset.magnitude, rayParams) then
+			tweenTo(workspace.FlowerZones[State.bees >= 25 and "Mountain Top Field" or "Spider Field"].Position + Vector3.new(0, if State.bees >= 25 then -20 else 60, 0), nil, true)
+		end
+	end
+	if Settings.vars.tweenspeed > 12 and _G.unlocktween ~= true then
+		Settings.vars.tweenspeed = 12
+	elseif Settings.vars.tweenspeed < 1 then
+		Settings.vars.tweenspeed = 1
+	end
+	stopMovement()
+	local tweenspeed = Settings.vars.tweenspeed * 10
+	local ratio = distanceTo(position) / tweenspeed
+	create("AlignPosition", {
+		Mode = Enum.PositionAlignmentMode.OneAttachment,
+		Attachment0 = root.RootAttachment,
+		Responsiveness = slow and 10 or 20,
+		MaxForce = math.huge,
+		MaxVelocity = tweenspeed,
+		Position = position,
+		Parent = root,
+	})
+	create("AlignOrientation", {
+		Attachment0 = root.RootAttachment,
+		Mode = Enum.OrientationAlignmentMode.OneAttachment,
+		RigidityEnabled = true,
+		CFrame = root.CFrame,
+		Parent = root,
+	})
+	humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+	if State.tweennoclip then
+		State.tweennoclip:Disconnect()
+		State.tweennoclip = nil
+	end
+	State.tweennoclip = RunService.PreSimulation:Connect(function()
+		for _, descendant in ipairs(character:GetDescendants()) do
+			if descendant:IsA("BasePart") and descendant.CanCollide then
+				descendant.CanCollide = false
+			end
+		end
+	end)
+	local tweennoclip = State.tweennoclip
+	local startTime = os.clock()
+	while tweennoclip == State.tweennoclip and os.clock() - startTime < ratio + 2
+		and (os.clock() - startTime < 30 and getHumanoid().Health > 0) and distanceTo(position) > 4 do
+		RunService.Heartbeat:Wait()
+	end
+	if tweennoclip ~= State.tweennoclip then
+		return
+	end
+	stopMovement()
+end
+
+function keepTravelSpeed(placeName)
+	local onField = fieldPart and fieldAt(getRoot().Position) == fieldPart
+	State.traveluntil = if onField or placeName == "Night Memory Match" then nil else os.clock() + 0.3
+end
+
+function walkPath(position, placeName)
+	if getHumanoid().Health == 0 then
+		error("return", 0)
+	end
+	waitForLanding()
+	State.break1 = nil
+	local cannon = Settings.vars.cannon
+	local path = findPath(getRoot().Position, position, cannon)
+	if not path then
+		if distanceTo(LocalPlayer.SpawnPos.Value.Position, true) > 9 then
+			Console.warn("No path found", placeName and "(" .. placeName .. ")" or nil)
+			getHumanoid().Health = 0
+			LocalPlayer.CharacterAdded:Wait()
+			task.wait(1)
+			error("return", 0)
+		end
+		Console.warn("No path found", placeName and "(" .. placeName .. ")" or nil)
+		task.wait(1)
+		error("return", 0)
+	end
+	for _, part in ipairs(path) do
+		if State.break1 or getHumanoid().Health == 0 then
+			break
+		end
+		if part.Label ~= "" and part.Label ~= "Jump" and part.Label ~= "Jump1" then
+			State.traveluntil = nil
+			SpecialMoves[part.Label](part.Position)
+			continue
+		end
+		local position = getRoot().Position
+		if part.Label == "Jump1" and getHumanoid().WalkSpeed > 55 then
+			task.wait(0.1)
+		end
+		if part.Label == "Jump" or part.Label == "Jump1" then
+			local startTime = os.clock()
+			while true do
+				local allowed = distanceTo(part.Position, true) > 4 and (getHumanoid().Jump or (getHumanoid():GetState() == Enum.HumanoidStateType.Freefall
+					or (getHumanoid():GetState() == Enum.HumanoidStateType.Landed or LocalPlayer.Character:FindFirstChild("Glider"))))
+				if allowed and os.clock() - startTime < 4 then
+					keepTravelSpeed(placeName)
+					RunService.Heartbeat:Wait()
+					continue
+				end
+				break
+			end
+			if distanceTo(part.Position, true) > 4 or math.abs(position.Y - part.Position.Y) > 2 then
+				jump()
+			end
+		end
+		getHumanoid():MoveTo(part.Position)
+		local count = 0
+		while distanceTo(part.Position, true) > 4 and RunService.Heartbeat:Wait() do
+			keepTravelSpeed(placeName)
+			if distanceTo(position) < 0.1 then
+				count += RunService.Heartbeat:Wait()
+				if count > 0.1 then
+					stopMovement()
+					return
+				end
+			else
+				count = 0
+			end
+			position = getRoot().Position
+		end
+	end
+	State.traveluntil = nil
+end
+
+function goTo(position, placeName, slow)
+	if distanceTo(position) <= 10 then
+		return
+	end
+	if State.fasttween then
+		error("return", 0)
+	end
+	State.stopface = true
+	if UserInputService.MouseIcon == "rbxasset://textures/MouseLockedCursor.png" then
+		Interface.prepareInput()
+		Interface.pressKey(Enum.KeyCode.LeftShift)
+	end
+	if Settings.vars.movement == "Tween" then
+		position += Vector3.new(0, 7, 0)
+		tweenTo(position, slow)
+	else
+		walkPath(position, placeName)
+	end
+	if distanceTo(position) > 10 then
+		error("return", 0)
+		return
+	end
+	State.stopface = nil
+end
+
+function goToField()
+	if fieldAt(getRoot().Position) ~= fieldPart then
+		if State.fasttween then
+			error("return", 0)
+		end
+		State.stopface = true
+		if UserInputService.MouseIcon == "rbxasset://textures/MouseLockedCursor.png" then
+			Interface.prepareInput()
+			Interface.pressKey(Enum.KeyCode.LeftShift)
+		end
+		if Settings.vars.movement == "Tween" then
+			tweenTo(fieldCenter + Vector3.new(0, (fieldName == "Coconut Field" or fieldName == "Stump Field") and 16 or 9, if fieldName == "Coconut Field" then -10 else 0))
+		else
+			walkPath(fieldCenter + Vector3.new(0, 0, if fieldName == "Coconut Field" then -10 else 0), fieldName)
+		end
+		if fieldAt(getRoot().Position) ~= fieldPart then
+			local field = fieldAt(getRoot().Position)
+			Console.warn("Failed to move to", fieldName)
+			Console.warn("Player field", field and field.Name or "nil")
+			error("return", 0)
+		end
+		State.stopface = nil
+	end
+end
