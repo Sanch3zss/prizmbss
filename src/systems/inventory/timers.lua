@@ -12,71 +12,27 @@ function isMobReady(spawner, strict)
 		return
 	end
 	if spawner.Name == "CoconutCrab" and Objects and next(Objects.cococrab) ~= nil then
-		if getCachedTime(spawner.Name) then
-			setCachedTime(spawner.Name, nil)
-		end
 		return
 	end
-	if spawner.timer then
-		if not spawner.timer.Visible then
-			if getCachedTime(spawner.Name) then
-				setCachedTime(spawner.Name, nil)
-			end
-			return
-		end
-		if not strict then
-			return true
-		end
-		local liveText = string.match(spawner.timer.Text or "", ":%s*(.+)$")
-		if liveText and liveText ~= "" then
-			return liveText
-		end
+	local monsterTime = Game:Cache({ "MonsterTimes", spawner.Name })
+	local cooldown = secureCall(Game.ClientMonsterTools, spawner.Name)
+	if not monsterTime or not cooldown then
+		return
 	end
-	if getCachedTime(spawner.Name) then
-		local now = os.time()
-		if getCachedTime(spawner.Name) >= now then
-			if not strict then
-				return true
-			end
-			local elapsed = getCachedTime(spawner.Name) - os.time()
-			if elapsed < 0 then
-				elapsed = 0
-			end
-			if elapsed / 60 >= 60 then
-				return string.format("%02i:%02i:%02i", math.floor(elapsed / 60 / 60), math.floor(elapsed / 60 % 60), math.floor(elapsed % 60))
-			end
-			if elapsed > 60 then
-				return string.format("%02i:%02i", math.floor(elapsed / 60), math.floor(elapsed % 60))
-			end
-			return math.floor(elapsed) .. "s"
-		end
-		setCachedTime(spawner.Name, nil)
-	else
-		local spawnDelay
-		if spawner.MonsterType == "Coconut Crab" then
-			spawnDelay = 0
-		elseif spawner.MonsterType == "Spider" or spawner.MonsterType == "Mantis" or spawner.MonsterType == "Scorpion" then
-			spawnDelay = 150
-		elseif spawner.MonsterType == "Werewolf" or spawner.MonsterType == "Commando Chick" then
-			spawnDelay = 240
-		elseif spawner.MonsterType == "King Beetle" then
-			spawnDelay = 960
-		elseif spawner.MonsterType == "Tunnel Bear" then
-			spawnDelay = 960
-		else
-			spawnDelay = 20
-			if spawner.MonsterType == "Stump Snail" then
-				spawnDelay = 960
-			end
-		end
-		local stats = Game:Cache({ "MonsterTimes", spawner.Name })
-		local clientMonsterTools = secureCall(Game.ClientMonsterTools, spawner.Name)
-		if not stats or not clientMonsterTools or workspace:GetServerTimeNow() - stats > clientMonsterTools + spawnDelay then
-			return
-		end
-		setCachedTime(spawner.Name, os.time() + clientMonsterTools + spawnDelay - (workspace:GetServerTimeNow() - stats))
+	local remaining = cooldown - (workspace:GetServerTimeNow() - monsterTime)
+	if remaining <= 0 then
+		return
 	end
-	return isMobReady(spawner, strict)
+	if not strict then
+		return true
+	end
+	if remaining / 60 >= 60 then
+		return string.format("%02i:%02i:%02i", math.floor(remaining / 60 / 60), math.floor(remaining / 60 % 60), math.floor(remaining % 60))
+	end
+	if remaining > 60 then
+		return string.format("%02i:%02i", math.floor(remaining / 60), math.floor(remaining % 60))
+	end
+	return math.floor(remaining) .. "s"
 end
 
 function Inventory.NeedsFullGrowth(planter)

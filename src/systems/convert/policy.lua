@@ -109,8 +109,9 @@ function shouldConvert(force, checkBalloon, farmCapacity)
 		return true
 	end
 	local blessingLeft = Buffs.Balloon and Buffs.Balloon.Percent.Size.Y.Scale * 60 or 0
+	local urgentBlessing = blessingLeft <= math.min(Settings.convert.convertHiveBalloonAt, 15)
 	if Settings.convert.convertHiveBalloon and hasHiveBalloon() and blessingLeft <= Settings.convert.convertHiveBalloonAt
-		and (checkBalloon or not Settings.convert.convertHoney or blessingLeft <= 5 or pollenPercent >= Settings.convert.convertHoneyAt) then
+		and (checkBalloon or urgentBlessing or pollenPercent >= Settings.convert.convertHoneyAt) then
 		if Settings.convert.resetWhenConverting and distanceTo(LocalPlayer.SpawnPos.Value.Position, true) > 9 then
 			getHumanoid().Health = 0
 			LocalPlayer.CharacterAdded:Wait()

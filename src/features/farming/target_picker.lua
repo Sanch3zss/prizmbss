@@ -378,22 +378,8 @@ function pickTarget(options)
 						rank = math.huge
 						shared = true
 					end
-					if rank then
-						local betterPrio = false
-						if not best3 then
-							betterPrio = true
-						elseif rank == 0 or best3.rank == 0 then
-							betterPrio = rank < best3.rank or (rank == best3.rank and distance < best3.d)
-						elseif rank == math.huge or best3.rank == math.huge then
-							betterPrio = rank < best3.rank or (rank == best3.rank and distance < best3.d)
-						else
-							local score = rank * 12 + distance
-							local bestScore = best3.rank * 12 + best3.d
-							betterPrio = score < bestScore
-						end
-						if betterPrio then
-							best3 = { d = distance, v = token, rank = rank, shared = shared }
-						end
+					if rank and (not best3 or rank < best3.rank or rank == best3.rank and distance < best3.d) then
+						best3 = { d = distance, v = token, rank = rank, shared = shared }
 					elseif not options.range or (options.origin - token.Position).magnitude < options.range then
 						local buffTokenName = buffTokenNames[icon]
 						local ratio = nil
@@ -429,13 +415,6 @@ function pickTarget(options)
 		local linkRank = not options.loot and not options.ignoreprio and tokenIds.order.autofarm["1629547638"]
 		if link and (not best3 or (if linkRank then linkRank < best3.rank else not best3.shared)) then
 			return "Token", link.v
-		end
-		if best3 and best4 and best3.rank ~= 0 and best3.d > 14 then
-			local rootPos = getRoot().Position
-			local onTheWay = ((best4.v.Position - best3.v.Position) * Vector3.new(1, 0, 1)).Magnitude + best4.d <= best3.d + 6
-			if best4.d <= 10 or onTheWay then
-				return "Token", best4.v
-			end
 		end
 		if not best3 then
 			break

@@ -207,11 +207,31 @@ antiLagFolder.AddSwitch("Hide Flowers", function(enabled)
 end, "antilag", "flowers")
 antiLagFolder.AddSwitch("Destroy Balloons", function(enabled)
 	if enabled then
+		local function hideBalloonVisuals(balloon)
+			for _, obj in ipairs(balloon:GetDescendants()) do
+				if obj:IsA("BasePart") then
+					obj.Transparency = 1
+					obj.CastShadow = false
+				elseif obj:IsA("Decal") or obj:IsA("Texture") then
+					obj.Transparency = 1
+				elseif obj:IsA("Beam") or obj:IsA("ParticleEmitter") or obj:IsA("BillboardGui") or obj:IsA("RopeConstraint") then
+					pcall(function()
+						obj.Enabled = false
+					end)
+				end
+			end
+		end
 		local fieldBalloons = workspace.Balloons:FindFirstChild("FieldBalloons")
 		if fieldBalloons then
-			fieldBalloons:Destroy()
+			for _, balloon in ipairs(fieldBalloons:GetChildren()) do
+				hideBalloonVisuals(balloon)
+			end
+			Connections:Add("hideballoons", fieldBalloons.ChildAdded:Connect(function(balloon)
+				task.defer(hideBalloonVisuals, balloon)
+			end))
 		end
-		Objects.balloons = {}
+	else
+		Connections:Cancel("hideballoons")
 	end
 end, "antilag", "balloons")
 local destroyTexturesSwitch = antiLagFolder.AddSwitch("Destroy Textures", function(enabled)
