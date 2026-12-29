@@ -6,6 +6,7 @@
   <p>
     <a href="https://github.com/Sanch3zss/prizmbss"><img src="https://img.shields.io/github/stars/Sanch3zss/prizmbss?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub stars" /></a>
     <a href="https://github.com/Sanch3zss/prizmbss/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="License: AGPL-3.0-only" /></a>
+    <a href="https://discord.gg/DH6BuW9W4x"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Join the Discord" /></a>
   </p>
 
   <p>

@@ -115,8 +115,8 @@ do
 	dynamicWalkSpeedSwitch.Set(Settings.vars.walkdynamic)
 	movementDropdown.Set(Settings.vars.movement)
 	movementFolder.AddButton("Copy Discord", function()
-		setclipboard("discord.gg/atlasbss")
-		Gui.Notify("Discord", "Copied the invite! (discord.gg/atlasbss)")
+		setclipboard("discord.gg/DH6BuW9W4x")
+		Gui.Notify("Discord", "Copied the invite! (discord.gg/DH6BuW9W4x)")
 	end, 96)
 	movementFolder.Toggle(true)
 	local text = State.config
