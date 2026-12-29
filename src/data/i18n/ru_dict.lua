@@ -727,4 +727,5 @@ Gui.russian = {
 	["Use During Scorching Star"] = "Тратить во время Scorching Star",
 	["Use During Gummy Star"] = "Тратить во время Gummy Star",
 	["Star Saw During Stars"] = "Star Saw во время звёзд",
+	["Warning: Use Tween at your own risk"] = "Внимание: используйте Tween на свой страх и риск",
 }

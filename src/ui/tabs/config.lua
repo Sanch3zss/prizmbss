@@ -55,6 +55,7 @@ do
 			end
 		end
 	end, "vars", "movement", { Width = 250 })
+	movementFolder.AddLabel("Warning: Use Tween at your own risk")
 	if Settings.vars.movement == "Tween" then
 		Settings.vars.cannon = false
 		Settings.vars.jumpshortcuts = false
