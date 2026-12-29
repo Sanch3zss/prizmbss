@@ -88,7 +88,7 @@ function Overlap:check(position)
 		return true
 	end
 	for _, item in ipairs(self.items) do
-		local allowed = self.itemtype == "marks" and item.Size.X / 2 - 2 or 10
+		local allowed = self.itemtype == "marks" and item.Size.X / 2 - 2 or 16
 		if math.abs(position.X - item.Position.X) < allowed and math.abs(position.Z - item.Position.Z) < allowed then
 			return true
 		end
@@ -122,23 +122,19 @@ function Overlap:task(name)
 									end
 									local best = nil
 									for _, object in ipairs(list2) do
-										local balloonBody = object:FindFirstChild("BalloonBody")
-										local playerName = object:FindFirstChild("PlayerName")
-										if balloonBody and playerName and playerName.Value == LocalPlayer.Name then
-											local distance = distanceTo(balloonBody.Position, true)
+										if object and object.Parent then
+											local distance = distanceTo(object.Position, true)
 											if not best or distance < best.d then
-												best = { d = distance, v = balloonBody }
+												best = { d = distance, v = object }
 											end
 										end
 									end
 									local best2 = nil
 									for _, object in ipairs(list) do
-										local balloonBody = object:FindFirstChild("BalloonBody")
-										local playerName = object:FindFirstChild("PlayerName")
-										if balloonBody and playerName and playerName.Value == LocalPlayer.Name then
-											local distance = distanceTo(balloonBody.Position, true)
+										if object and object.Parent then
+											local distance = distanceTo(object.Position, true)
 											if not best2 or distance < best2.d then
-												best2 = { d = distance, v = balloonBody }
+												best2 = { d = distance, v = object }
 											end
 										end
 									end
@@ -151,8 +147,17 @@ function Overlap:task(name)
 						end
 					end
 					if #list > 0 then
+						local sum = Vector3.zero
+						local valid = 0
+						for _, object in ipairs(list) do
+							if object and object.Parent then
+								sum += object.Position
+								valid += 1
+							end
+						end
 						self.items = list
 						self.itemtype = "balloons"
+						self.center = valid > 0 and (sum / valid) or nil
 					elseif Settings.autofarm.farmmarks then
 						for mark, markInfo in pairs(Objects.marks) do
 							if type(mark) ~= "number" then
@@ -195,11 +200,14 @@ function Overlap:task(name)
 						if #list > 0 then
 							self.items = list
 							self.itemtype = "marks"
+							self.center = nil
 						else
 							self.items = nil
+							self.center = nil
 						end
 					else
 						self.items = nil
+						self.center = nil
 					end
 				end
 			end)

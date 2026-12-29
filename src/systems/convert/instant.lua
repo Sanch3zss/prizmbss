@@ -82,9 +82,10 @@ function getPollenPercent(farmCapacity)
 end
 
 function hasHiveBalloon()
+	local spawnX = LocalPlayer.SpawnPos.Value.Position.X
 	for _, hiveBalloon in ipairs(workspace.Balloons.HiveBalloons:GetChildren()) do
 		local balloonRoot = hiveBalloon:FindFirstChild("BalloonRoot")
-		if balloonRoot and balloonRoot.Position.X == LocalPlayer.SpawnPos.Value.Position.X then
+		if balloonRoot and math.abs(balloonRoot.Position.X - spawnX) < 3 then
 			return true
 		end
 	end

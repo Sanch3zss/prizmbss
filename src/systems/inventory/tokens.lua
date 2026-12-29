@@ -64,6 +64,9 @@ function Inventory.GetIgnoredName(token)
 	if not ignored then
 		return
 	end
+	if not fieldAt(token.Position) then
+		return
+	end
 	local isEvent = token.Name == true
 	local id = string.match(isEvent and token.Icon or token.FrontDecal.Texture, "%d+")
 	local name = Inventory.tokenNames[id] or State.looticons and State.looticons[id]

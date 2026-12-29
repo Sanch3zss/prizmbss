@@ -330,7 +330,7 @@ function pickTarget(options)
 	end
 	local link = nil
 	for part in pairs(Objects.tokenlink) do
-		local noAvoid = not Inventory.GetIgnoredName(part)
+		local noAvoid = (options.ignorefield or options.loot2 or not Inventory.GetIgnoredName(part))
 			and (not options.checkheight or math.abs(part.Position.Y - getRoot().Position.Y) < 6)
 		if noAvoid then
 			noAvoid = if options.ignorefield then not fieldAt(part.Position) or not options.ignorefield and fieldAt(part.Position) == fieldPart else not options.ignorefield and fieldAt(part.Position) == fieldPart
@@ -353,9 +353,9 @@ function pickTarget(options)
 				local matches = token.Name == true
 				local icon = matches and token.Icon or token.FrontDecal.Texture
 				local loot2 = options.loot2 or not options.loot
-				local ignoredName = Inventory.GetIgnoredName(token)
+				local ignoredName = (not options.ignorefield and not options.loot2) and Inventory.GetIgnoredName(token) or nil
 				local noAvoid = (loot2 or icon ~= "rbxassetid://1472135114" and icon ~= "rbxassetid://2028574353")
-					and (not ignoredName or options.loot2 and ignoredName == "Honey")
+					and not ignoredName
 					and (not options.checkheight or math.abs(token.Position.Y - getRoot().Position.Y) < 6)
 				if noAvoid then
 					noAvoid = if options.ignorefield then not fieldAt(token.Position) or not options.ignorefield and fieldAt(token.Position) == fieldPart else not options.ignorefield and fieldAt(token.Position) == fieldPart

@@ -194,15 +194,30 @@ end
 
 function farmStep(options)
 	if not collectTarget(options) and not options.ignoreflower and (not nextMoveTime or os.clock() > nextMoveTime) then
-		local point = randomFieldPoint(options)
-		if point and (options.loot or options.skipoverlap or not Settings.autofarm.farmballoons2 and not Settings.autofarm.farmmarks
+		local underBalloon = not options.loot and not options.skipoverlap
+			and Settings.autofarm.farmballoons2 and Overlap.itemtype == "balloons" and Overlap.center
+			and fieldPart and fieldAt(Overlap.center) == fieldPart
+		local point
+		if underBalloon then
+			local angle = math.random() * math.pi * 2
+			local radius = distanceTo(Overlap.center, true) > 14 and math.random(0, 5) or math.random(3, 10)
+			local candidate = Vector3.new(
+				Overlap.center.X + math.cos(angle) * radius,
+				getRoot().Position.Y,
+				Overlap.center.Z + math.sin(angle) * radius
+			)
+			point = fieldAt(candidate) == fieldPart and candidate or Vector3.new(Overlap.center.X, getRoot().Position.Y, Overlap.center.Z)
+		else
+			point = randomFieldPoint(options)
+		end
+		if point and (underBalloon or options.loot or options.skipoverlap or not Settings.autofarm.farmballoons2 and not Settings.autofarm.farmmarks
 			or Overlap:check(point)) then
 			local distance = distanceTo(point, true)
 			if distance <= 5 then
 				nextMoveTime = os.clock() + 0.2
 				return
 			end
-			local ratio = distance / getHumanoid().WalkSpeed
+			local ratio = distance / math.max(getHumanoid().WalkSpeed, 16)
 			local startTime = os.clock()
 			if ratio > 1 then
 				ratio = 1

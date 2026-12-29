@@ -205,4 +205,7 @@ function shouldConvert(force, checkBalloon, farmCapacity)
 	getHumanoid().Health = 0
 	LocalPlayer.CharacterAdded:Wait()
 	task.wait(1)
+	if Settings.convert.convertHiveBalloon and hasHiveBalloon() then
+		return true
+	end
 end

@@ -86,19 +86,23 @@ function convertHoney()
 	Inventory.TrackBees()
 	Threads:Add("beestats", Inventory.LoadBeeStats)
 	local label = "Converting honey"
+	local convertingBalloon = false
 	if Settings.convert.convertHiveBalloon and hasHiveBalloon() then
 		if Settings.convert.alwaysConvertBalloon then
 			label = "Converting hive balloon"
+			convertingBalloon = true
 		else
 			local allowed = Buffs.Balloon and Buffs.Balloon.Percent.Size.Y.Scale * 60 or 0
 			if allowed <= Settings.convert.convertHiveBalloonAt
 				or Settings.convert.convert6xBubbleBloat and Buffs.BubbleBloat and Buffs.BubbleBloat.Size.Y.Scale > 0.8 then
 				label = "Converting hive balloon"
+				convertingBalloon = true
 			end
 		end
 	end
 	Console.log(label)
-	while (Settings.convert.convertHoney or Settings.convert.convertHiveBalloon) and shouldConvert(nil, true)
+	while not State.stop and (Settings.convert.convertHoney or Settings.convert.convertHiveBalloon)
+		and (shouldConvert(nil, true) or convertingBalloon and Settings.convert.convertHiveBalloon and hasHiveBalloon())
 		and RunService.Heartbeat:Wait() do
 		local done = false
 		local ok, result = pcall(function()
