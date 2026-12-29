@@ -496,16 +496,12 @@ function mainStep()
 	local farmCapacity = State.farmcapacity
 	if (Settings.convert.convertHoney or Settings.convert.convertHiveBalloon) and not Inventory.CanUnloadOnCrosshair()
 		and shouldConvert(true, nil, farmCapacity) then
-		if not shouldConvert(nil, nil, farmCapacity) then
-			return
-		end
-	else
-		logActivity(1)
-		if Settings.combat.snail and State.bees >= 15 then
-			killStumpSnail()
-		end
-		pickMask()
+		convertHoney()
 		return
 	end
-	convertHoney()
+	logActivity(1)
+	if Settings.combat.snail and State.bees >= 15 then
+		killStumpSnail()
+	end
+	pickMask()
 end
