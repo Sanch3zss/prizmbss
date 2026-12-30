@@ -54,7 +54,15 @@ function Menu.Layout(instant)
 	end
 end
 
-function Menu.Page()
+function Menu.Page(fullCanvas)
+	if fullCanvas then
+		return Menu.New("Frame", {
+			Name = "Page",
+			ClipsDescendants = true,
+			Size = UDim2.new(1, 0, 1, 0),
+			Parent = pages,
+		})
+	end
 	local page = Menu.New("ScrollingFrame", {
 		Name = "Page",
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -80,6 +88,8 @@ function Menu.FillPage(page)
 		Menu.SearchPage(page)
 	elseif Menu.custom then
 		Menu.custom.build(page)
+	elseif tab.folder and tab.folder.customBuild then
+		tab.folder.customBuild(page)
 	elseif tab.folder then
 		Menu.FolderGroups(page, tab.folder)
 		Menu.ResetRow(page, tab.folder)
@@ -112,8 +122,9 @@ function Menu.Render(transition)
 	Menu.FinishTransition()
 	local tab = Menu.tab
 	local old = Menu.page
-	local scroll = old and not transition and old.CanvasPosition
-	local page = Menu.Page()
+	local scroll = old and not transition and old:IsA("ScrollingFrame") and old.CanvasPosition
+	local isFullCanvas = Menu.query == "" and not Menu.custom and tab.folder and tab.folder.fullCanvas == true
+	local page = Menu.Page(isFullCanvas)
 	Menu.page = page
 	Menu.order = 0
 	Menu.FillPage(page)
@@ -134,7 +145,7 @@ function Menu.Render(transition)
 		return
 	elseif not transition or not Settings.look.animations then
 		old:Destroy()
-		if scroll and scroll.Y > 0 then
+		if scroll and scroll.Y > 0 and page:IsA("ScrollingFrame") then
 			page:GetPropertyChangedSignal("AbsoluteCanvasSize"):Once(function()
 				page.CanvasPosition = scroll
 			end)

@@ -1,6 +1,7 @@
 do
 	local farming = Controls.farming
 	local farmingFolder = farming.AddFolder("Farming")
+	farming.AddPriorityTree("Priority Tree")
 	local farmSettingsFolder = farming.AddFolder("Farm Settings")
 	local convertSettingsFolder = farming.AddFolder("Convert Settings")
 	local guidingStarSettingsFolder = farming.AddFolder("Guiding Star Settings")
@@ -80,6 +81,7 @@ do
 	end, "autofarm", "autodig")
 	farmingFolder.Toggle(true)
 	Controls.Farming = farmingFolder
+	Prizm.EnsurePriorityTree()
 	farmSettingsFolder.AddSwitch("Auto Pop Star", nil, "autofarm", "autopopstar")
 	farmSettingsFolder.AddSwitch("Auto Scorching Star", function(enabled)
 		trackFlames(enabled)

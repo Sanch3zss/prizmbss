@@ -39,8 +39,8 @@ Menu.Draggable(titleButton, window, clampWindow, nil, function()
 end)
 function Menu.ContentHeight()
 	local list = rail.CanvasSize.Y.Offset
-	local layout = Menu.page:FindFirstChildOfClass("UIListLayout")
-	local filled = layout.AbsoluteContentSize.Y + Menu.Scaled(4) + Menu.Scaled(24)
+	local layout = Menu.page and Menu.page:FindFirstChildOfClass("UIListLayout")
+	local filled = (if layout then layout.AbsoluteContentSize.Y else Menu.Scaled(520)) + Menu.Scaled(4) + Menu.Scaled(24)
 	if not Menu.narrow then
 		filled = math.max(filled, list)
 	elseif not Menu.inside then

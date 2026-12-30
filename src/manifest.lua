@@ -43,6 +43,7 @@ return {
 	{ path = "ui/framework/modals/list_page", env = "menu" },
 	{ path = "ui/framework/modals/amulet_page", env = "menu" },
 	{ path = "ui/framework/modals/hive_page", env = "menu" },
+	{ path = "ui/framework/modals/priority_tree", env = "menu" },
 	{ path = "ui/framework/popups/base", env = "menu" },
 	{ path = "ui/framework/popups/choice", env = "menu" },
 	{ path = "ui/framework/popups/order_ask", env = "menu" },

@@ -27,6 +27,7 @@ Settings = {
 		farmshowers = true, farmtriangulate = false, farmclouds = true, farmballoons2 = false,
 		ignorehoneytokens = false, ignoredtokens = false, farmposenabled = false, farmposition = false, prioritytokens = false, tokenorder = false,
 		dupedtokens = false, farmbadges = false, badgesclaim = false, badgep = "Lowest Pollen Needed", badgebl = false,
+		prioritytree = false,
 	},
 	autoquest = {
 		enabled = false, claim2 = false, bestbluefield = false, bestredfield = false, bestwhitefield = false,

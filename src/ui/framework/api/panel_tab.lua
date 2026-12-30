@@ -245,5 +245,20 @@ function Gui.AddTab(tabName, image)
 		return list
 	end
 
+	function list.AddPriorityTree(title)
+		local folder = {
+			title = title or "Priority Tree",
+			tab = tab,
+			items = {},
+			views = {},
+			visible = true,
+			fullCanvas = true,
+			customBuild = Menu.BuildPriorityTree,
+		}
+		table.insert(tab.folders, folder)
+		Menu.Queue(folder)
+		return folder
+	end
+
 	return list
 end
