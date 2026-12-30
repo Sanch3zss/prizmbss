@@ -11,7 +11,7 @@ function harvestPlanter(planter)
 	Console.log("Harvesting", planter.name, "in", planter.field)
 	setField(planter.field)
 	goToField()
-	walkTo(planter.position, true, 5)
+	pcall(walkTo, planter.position, true, 8)
 	local types, actorID = secureCall(require(ReplicatedStorage.PlanterTypes).GetTypes)
 	for _, entry in pairs(debug.getupvalue(Game.LocalPlanters, 1)) do
 		if entry.IsMine and types[entry.Type].DisplayName == planter.name then
@@ -45,36 +45,42 @@ function harvestPlanter(planter)
 end
 
 function plantPlanter(planterName, fieldName, nectarName)
-	if Inventory.time[planterName] then
-		local entry = Inventory.time[planterName]
-		if os.clock() - entry > 30 then
-			logActivity(3, "Planting " .. planterName)
-			Console.log("Planting", planterName, "in", fieldName, nectarName and "(" .. nectarName .. ")" or "")
-			setField(fieldName)
-			goToField()
-			walkTo(fieldCenter, true)
-			if Inventory:Use(planterName) then
-				local startTime = os.clock()
-				while not findPlanter(planterName) and os.clock() - startTime < 2 do
-					RunService.Heartbeat:Wait()
-				end
-				return true
+	if Inventory.time[planterName] and os.clock() - Inventory.time[planterName] <= 30 then
+		return
+	end
+	logActivity(3, "Planting " .. planterName)
+	Console.log("Planting", planterName, "in", fieldName, nectarName and "(" .. nectarName .. ")" or "")
+	setField(fieldName)
+	goToField()
+	pcall(walkTo, fieldCenter, true, 6)
+	stopMovement()
+	waitForLanding()
+	if fieldAt(getRoot().Position) ~= fieldPart then
+		goToField()
+		stopMovement()
+		waitForLanding()
+	end
+	for attempt = 1, 2 do
+		if attempt == 2 then
+			local offset = Vector3.new(6, 0, 0)
+			local altPos = fieldCenter + offset
+			if fieldAt(altPos) == fieldPart then
+				pcall(walkTo, altPos, true, 4)
+				stopMovement()
+				waitForLanding()
 			end
 		end
-	else
-		logActivity(3, "Planting " .. planterName)
-		Console.log("Planting", planterName, "in", fieldName, nectarName and "(" .. nectarName .. ")" or "")
-		setField(fieldName)
-		goToField()
-		walkTo(fieldCenter, true)
 		if Inventory:Use(planterName) then
 			local startTime = os.clock()
 			while not findPlanter(planterName) and os.clock() - startTime < 2 do
 				RunService.Heartbeat:Wait()
 			end
-			return true
+			if findPlanter(planterName) then
+				return true
+			end
 		end
 	end
+	return false
 end
 
 function pickPlanterField(list, planterName)

@@ -129,7 +129,10 @@ function ToyUser:Do(toyName, quiet)
 				return
 			end
 		else
-			goTo(platformPosition, toyName)
+			if not pcall(goTo, platformPosition, toyName) then
+				self.time[toyName] = os.clock()
+				return
+			end
 		end
 		if not Interface:pressActivateButton() then
 			Console.warn("Failed to activate", toyName)

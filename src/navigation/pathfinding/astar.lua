@@ -97,10 +97,8 @@ function findPath(from, to, ignoreLabels, points, links)
 			key = key2
 		end
 		if distance4 < distance2 then
-			if not gateRayParams or not workspace:Raycast(point + Vector3.new(0, 2, 0), to - point, gateRayParams) then
-				distance2 = distance4
-				parent = key2
-			end
+			distance2 = distance4
+			parent = key2
 		end
 	end
 	if not key then
@@ -172,10 +170,10 @@ function findPath(from, to, ignoreLabels, points, links)
 					if not isLinkAllowed(current, label) then
 						continue
 					end
-					if isBlockedByGate(current, nextKey, currentPos, nextPos) then
+					if (label == "" or label == "Jump" or label == "Jump1") and isBlockedByGate(current, nextKey, currentPos, nextPos) then
 						continue
 					end
-					if maxJumpHeight then
+					if jumpMargin and maxJumpHeight then
 						if (label == "Jump" or label == "Jump1") and (nextPos.Y - currentPos.Y) > maxJumpHeight - jumpMargin then
 							continue
 						elseif label == "MultiJump" and maxJumpHeight < 8 then
@@ -207,7 +205,7 @@ function findPath(from, to, ignoreLabels, points, links)
 		end
 	end
 
-	local path = runAStar(0.5) or runAStar(0.1)
+	local path = runAStar(0.5) or runAStar(0.1) or ((not maxJumpHeight or maxJumpHeight >= 7.5) and runAStar(nil))
 	if not path then
 		return nil, "unreachable"
 	end
