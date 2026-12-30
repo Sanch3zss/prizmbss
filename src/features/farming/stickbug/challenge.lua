@@ -146,44 +146,92 @@ function doStickBug()
 						options.avoid = avoid
 						farmStep(options)
 					else
-						local center = allowed and humanoidRootPart.Position or fieldCenter
-						local platformName = allowed and "Stickbug Platform" or "Sticknymph Platform"
-						if Settings.stickbug.circle then
-							if direction == "d" then
-								part.Position = center + Vector3.new(-20, 20, 0)
-								direction = "l"
-							elseif direction == "l" then
-								part.Position = center + Vector3.new(0, 20, -20)
-								direction = "u"
-							elseif direction == "u" then
-								part.Position = center + Vector3.new(20, 20, 0)
-								direction = "r"
-							else
-								part.Position = center + Vector3.new(0, 20, 20)
-								direction = "d"
-							end
-							goTo(part.Position, platformName, true)
-						else
-							local position = center + Vector3.new(0, 20, 25)
-							if distanceTo(position) > 30 or math.abs(getRoot().Position.Y - center.Y - 20) > 10 then
-								part.Position = position
-								goTo(position + Vector3.new(0, 10, 0), platformName)
-							end
-						end
 						local stickBug = Settings.combat.stingers and Settings.combat.wlstingers and Settings.combat.wlstingers["Stick Bug"]
 						local stickBug2 = Settings.combat.starsaw and Settings.combat.wlstarsaw and Settings.combat.wlstarsaw["Stick Bug"]
 						if stickBug or stickBug2 then
 							useMaterials({ Skip = true, Stingers = stickBug, Starsaw = stickBug2 })
 						end
-						if not Settings.stickbug.circle then
-							farmStep({
-								origin = part.Position,
-								loot = true,
-								range = 30,
-								ignoreflower = true,
-								ignorefield = true,
-								checkheight = true,
-							})
+						if Settings.vars.movement == "Tween" then
+							local center = allowed and humanoidRootPart.Position or fieldCenter
+							local platformName = allowed and "Stickbug Platform" or "Sticknymph Platform"
+							if Settings.stickbug.circle then
+								if direction == "d" then
+									part.Position = center + Vector3.new(-20, 20, 0)
+									direction = "l"
+								elseif direction == "l" then
+									part.Position = center + Vector3.new(0, 20, -20)
+									direction = "u"
+								elseif direction == "u" then
+									part.Position = center + Vector3.new(20, 20, 0)
+									direction = "r"
+								else
+									part.Position = center + Vector3.new(0, 20, 20)
+									direction = "d"
+								end
+								goTo(part.Position, platformName, true)
+							else
+								local position = center + Vector3.new(0, 20, 25)
+								if distanceTo(position) > 30 or math.abs(getRoot().Position.Y - center.Y - 20) > 10 then
+									part.Position = position
+									goTo(position + Vector3.new(0, 10, 0), platformName)
+								end
+								farmStep({
+									origin = part.Position,
+									loot = true,
+									range = 30,
+									ignoreflower = true,
+									ignorefield = true,
+									checkheight = true,
+								})
+							end
+						else
+							part.Position = Vector3.new(0, 0, 0)
+							goToField()
+							if Settings.autofarm.autosprinkler and Sprinklers.field ~= inText then
+								Sprinklers:Handle()
+							end
+							local avoid = {}
+							local threats = {}
+							for object in pairs(Objects.stickbug) do
+								local mobRoot = object:FindFirstChild("HumanoidRootPart")
+								if mobRoot and fieldAt(mobRoot.Position) == fieldPart then
+									local radius = string.find(object.Name, "Stick Bug") and 13 or 10
+									avoid[mobRoot.Position] = radius
+									table.insert(threats, mobRoot.Position)
+								end
+							end
+							if inText == "Mountain Top Field" and Objects.mondo then
+								local mondoRoot = Objects.mondo:FindFirstChild("HumanoidRootPart")
+								if mondoRoot then
+									avoid[mondoRoot.Position] = 40
+								end
+							end
+							for object, objectInfo in pairs(Objects.avoid) do
+								avoid[object] = objectInfo
+							end
+							local walkOptions = { nowait = true, avoid = avoid, skipoverlap = true }
+							if not collectTarget(walkOptions) then
+								local safePoint = randomFieldPoint(walkOptions, nil, true)
+								if safePoint then
+									getHumanoid():MoveTo(safePoint)
+								elseif #threats > 0 then
+									local rootPos = getRoot().Position
+									local escape = Vector3.zero
+									for _, mobPos in ipairs(threats) do
+										local delta = (rootPos - mobPos) * Vector3.new(1, 0, 1)
+										local mag = delta.Magnitude
+										if mag > 0.1 and mag < 28 then
+											escape += delta / (mag * mag)
+										end
+									end
+									if escape.Magnitude > 0.001 then
+										local targetPos = rootPos + escape.Unit * 16
+										local clampedX = math.clamp(targetPos.X, fieldCenter.X - fieldSize.X / 2, fieldCenter.X + fieldSize.X / 2)
+										local clampedZ = math.clamp(targetPos.Z, fieldCenter.Z - fieldSize.Z / 2, fieldCenter.Z + fieldSize.Z / 2)
+										getHumanoid():MoveTo(Vector3.new(clampedX, rootPos.Y, clampedZ))
+									end
+								end
+							end
 						end
 					end
 				end
@@ -191,7 +239,7 @@ function doStickBug()
 			Threads:Cancel("stickbugfield")
 			return
 		end
-	elseif Settings.stickbug.spawn then
+	elseif Settings.stickbug.spawn and (Settings.vars.movement == "Tween" or Settings.vars.stickbugtween) then
 		local optionFrame, buttonOverlay, text, matched
 		if Settings.stickbug.tickets or not getCachedTime("Stick Bug") or getCachedTime("Stick Bug") < os.time() then
 			if not Settings.stickbug.maintain or not Buffs.NymphBlessing
@@ -210,7 +258,11 @@ function doStickBug()
 				logActivity(3, "Stick Bug Challenge")
 				Console.log("Doing Stick Bug Challenge")
 				local stickBug = workspace.NPCs["Stick Bug"]
-				goTo(stickBug.Platform.Position, "Stick Bug")
+				if Settings.vars.movement == "Tween" then
+					goTo(stickBug.Platform.Position, "Stick Bug")
+				else
+					tweenTo(stickBug.Platform.Position + Vector3.new(0, 7, 0))
+				end
 				local frame = LocalPlayer.PlayerGui.ScreenGui.NPC
 				Interface:open(frame, "Stick Bug", "NPCs", stickBug)
 				local optionFrame2 = frame.OptionFrame

@@ -728,4 +728,5 @@ Gui.russian = {
 	["Use During Gummy Star"] = "Тратить во время Gummy Star",
 	["Star Saw During Stars"] = "Star Saw во время звёзд",
 	["Warning: Use Tween at your own risk"] = "Внимание: используйте Tween на свой страх и риск",
+	["Use Tween Only For Stick Bug"] = "Использовать Tween только для Stick Bug",
 }

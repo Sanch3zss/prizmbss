@@ -10,6 +10,7 @@ Settings = {
 		travelspeed = 80,
 		movement = "Walk",
 		tweenspeed = 6,
+		stickbugtween = false,
 		jumpshortcuts = false,
 		cannon = false,
 		tokenspeed = false,

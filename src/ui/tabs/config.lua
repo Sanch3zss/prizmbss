@@ -56,6 +56,7 @@ do
 		end
 	end, "vars", "movement", { Width = 250 })
 	movementFolder.AddLabel("Warning: Use Tween at your own risk")
+	movementFolder.AddSwitch("Use Tween Only For Stick Bug", nil, "vars", "stickbugtween")
 	if Settings.vars.movement == "Tween" then
 		Settings.vars.cannon = false
 		Settings.vars.jumpshortcuts = false
