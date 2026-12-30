@@ -73,15 +73,59 @@ function keepTravelSpeed(placeName)
 	State.traveluntil = if onField or placeName == "Night Memory Match" then nil else os.clock() + 0.3
 end
 
+local function getNavSignature()
+	local humanoid = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+	local jp = humanoid and math.floor(humanoid.JumpPower) or 0
+	local closedCount = 0
+	local gates = workspace:FindFirstChild("Gates")
+	if gates then
+		for _, gate in ipairs(gates:GetChildren()) do
+			local door = gate:FindFirstChild("Door")
+			if door and door:IsA("BasePart") and door.CanCollide then
+				closedCount += 1
+			end
+		end
+	end
+	return tostring(jp) .. ":" .. tostring(closedCount)
+end
+
+local function isCoreDestination(position)
+	local spawnPos = LocalPlayer.SpawnPos and LocalPlayer.SpawnPos.Value and LocalPlayer.SpawnPos.Value.Position
+	if spawnPos and (position - spawnPos).magnitude < 18 then
+		return true
+	end
+	if fieldCenter and (position - fieldCenter).magnitude < 25 then
+		return true
+	end
+	return false
+end
+
 function walkPath(position, placeName)
 	if getHumanoid().Health == 0 then
 		error("return", 0)
 	end
+	local destKey = string.format("%d,%d,%d", math.round(position.X / 12), math.round(position.Y / 12), math.round(position.Z / 12))
+	local navSig = getNavSignature()
+	local coreDest = isCoreDestination(position)
+	if not coreDest and State.unreachable then
+		local entry = State.unreachable[destKey]
+		if entry and entry.sig == navSig and os.clock() < entry.untilTime then
+			error("return", 0)
+		end
+	end
 	waitForLanding()
 	State.break1 = nil
 	local cannon = Settings.vars.cannon
-	local path = findPath(getRoot().Position, position, cannon)
+	local path, reason = findPath(getRoot().Position, position, cannon)
 	if not path then
+		if reason == "unreachable" then
+			if not coreDest then
+				State.unreachable = State.unreachable or {}
+				State.unreachable[destKey] = { untilTime = os.clock() + 45, sig = navSig }
+			end
+			Console.warn("No path found", placeName and "(" .. placeName .. ")" or nil)
+			error("return", 0)
+		end
 		if distanceTo(LocalPlayer.SpawnPos.Value.Position, true) > 9 then
 			Console.warn("No path found", placeName and "(" .. placeName .. ")" or nil)
 			getHumanoid().Health = 0

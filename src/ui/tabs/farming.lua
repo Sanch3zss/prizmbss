@@ -201,6 +201,7 @@ do
 	local options2 = {
 		Snowflake = "6087969886",
 		["Gingerbread Bear"] = "6077173317",
+		Stinger = "2314214749",
 		["Sunflower Seed"] = "1952682401",
 		Strawberry = "1952740625",
 		Pineapple = "1952796032",
