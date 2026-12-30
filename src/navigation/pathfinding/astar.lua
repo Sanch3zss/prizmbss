@@ -37,75 +37,98 @@ function findPath(from, to, ignoreLabels, points, links)
 		end
 	end
 	if key and parent then
-		local distance = (to - from).magnitude
-		local entry = points2[parent]
-		local options = { [key] = { 0, distance, distance } }
-		local list = {}
-		local list2 = {}
-		local item = math.huge
-		while true do
-			local item2 = math.huge
-			local key = nil
-			local item3 = nil
-			local item4 = nil
-			for key2, option in pairs(options) do
-				local item = option[1]
-				local item5 = option[2]
-				local item6 = option[3]
-				if item6 < item2 then
-					item2 = item6
-					key = key2
-					item3 = item
-					item4 = item5
-				end
+		local humanoid = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		local maxJumpHeight = nil
+		if humanoid then
+			if humanoid.UseJumpPower then
+				maxJumpHeight = (humanoid.JumpPower ^ 2) / (2 * workspace.Gravity)
+			else
+				maxJumpHeight = humanoid.JumpHeight
 			end
-			if not key then
-				break
-			end
-			if item4 < item then
-				item = item4
-			end
-			options[key] = nil
-			list[key] = true
-			if key == parent then
-				local list = {}
-				while true do
-					local entry = list2[parent]
-					if not entry then
-						break
+		end
+
+		local function runAStar(checkJumpHeight)
+			local startDist = (to - from).magnitude
+			local goalPoint = points2[parent]
+			local options = { [key] = { 0, startDist, startDist } }
+			local visited = {}
+			local cameFrom = {}
+			local bestH = math.huge
+			while true do
+				local bestF = math.huge
+				local current = nil
+				local currentG = nil
+				local currentH = nil
+				for nodeKey, option in pairs(options) do
+					local g = option[1]
+					local h = option[2]
+					local f = option[3]
+					if f < bestF then
+						bestF = f
+						current = nodeKey
+						currentG = g
+						currentH = h
 					end
-					table.insert(list, 1, { Position = points2[parent], Label = entry.connection.label })
-					parent = entry.parent
 				end
-				table.insert(list, { Position = to, Label = "" })
-				return list
-			end
-			local entry2 = points2[key]
-			for key2, connection in pairs(links2[key]) do
-				local entry3 = points2[key2]
-				if not list[key2] then
-					local noIgnoreLabels = not ignoreLabels or connection.label == ""
-					local distance
-					if noIgnoreLabels or connection.label == "Jump" or connection.label == "Jump1" then
-						distance = item3 + (entry3 - entry2).magnitude
-					else
-						local distance2 = if connection.label == "CoconutJump" or connection.label == "MultiJump" or connection.label == "Drop"
-							or connection.label == "Wait" or (from - to).magnitude < 300 then (entry3 - entry2).magnitude else (from - entry2).magnitude * 0.7
-						distance = item3 + distance2
-					end
-					if options[key2] then
-						if distance < options[key2][1] then
-							options[key2][1] = distance
-							options[key2][3] = distance + options[key2][2]
-							list2[key2] = { parent = key, connection = connection }
+				if not current then
+					break
+				end
+				if currentH < bestH then
+					bestH = currentH
+				end
+				options[current] = nil
+				visited[current] = true
+				if current == parent then
+					local result = {}
+					local cursor = parent
+					while true do
+						local step = cameFrom[cursor]
+						if not step then
+							break
 						end
-					else
-						local allowed = ignoreLabels and 0 or (entry3 - entry).magnitude
-						options[key2] = { distance, allowed, distance + allowed }
-						list2[key2] = { parent = key, connection = connection }
+						table.insert(result, 1, { Position = points2[cursor], Label = step.connection.label })
+						cursor = step.parent
+					end
+					table.insert(result, { Position = to, Label = "" })
+					return result
+				end
+				local currentPos = points2[current]
+				for nextKey, connection in pairs(links2[current]) do
+					local nextPos = points2[nextKey]
+					if not visited[nextKey] then
+						if checkJumpHeight and maxJumpHeight then
+							local label = connection.label
+							if (label == "Jump" or label == "Jump1") and (nextPos.Y - currentPos.Y) > maxJumpHeight - 0.5 then
+								continue
+							elseif label == "MultiJump" and maxJumpHeight < 8 then
+								continue
+							end
+						end
+						local noIgnoreLabels = not ignoreLabels or connection.label == ""
+						local newG
+						if noIgnoreLabels or connection.label == "Jump" or connection.label == "Jump1" then
+							newG = currentG + (nextPos - currentPos).magnitude
+						else
+							local stepCost = if connection.label == "CoconutJump" or connection.label == "MultiJump" or connection.label == "Drop"
+								or connection.label == "Wait" or (from - to).magnitude < 300 then (nextPos - currentPos).magnitude else (from - currentPos).magnitude * 0.7
+							newG = currentG + stepCost
+						end
+						if options[nextKey] then
+							if newG < options[nextKey][1] then
+								options[nextKey][1] = newG
+								options[nextKey][3] = newG + options[nextKey][2]
+								cameFrom[nextKey] = { parent = current, connection = connection }
+							end
+						else
+							local h = ignoreLabels and 0 or (nextPos - goalPoint).magnitude
+							options[nextKey] = { newG, h, newG + h }
+							cameFrom[nextKey] = { parent = current, connection = connection }
+						end
 					end
 				end
 			end
 		end
+
+		return runAStar(true) or runAStar(false)
 	end
 end

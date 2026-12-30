@@ -48,17 +48,21 @@ function Progression:Handle()
 				if Controls["Hive Slot"] then
 					Gui.SetText(Controls["Hive Slot"], "Next hive slot: " .. shortNumber(amount))
 				end
-				if amount < LocalPlayer.CoreStats.Honey.Value then
+				if not done and amount <= LocalPlayer.CoreStats.Honey.Value and (not self.slotRetry or os.clock() >= self.slotRetry) then
 					State.task = "Buying hive slot"
 					Console.log("Purchasing hive slot")
-					goTo(ShopPositions.Mountaintop, "Mountaintop")
-					task.wait(0.25)
-					if Game:Event("ItemPackageEvent", "Purchase", options) then
-						self.time = nil
-						Game:CacheUpdate()
-						self:Handle()
-						return
+					local reached = pcall(goTo, ShopPositions.Mountaintop, "Mountaintop")
+					if reached then
+						task.wait(0.25)
+						if Game:Event("ItemPackageEvent", "Purchase", options) then
+							self.slotRetry = nil
+							self.time = nil
+							Game:CacheUpdate()
+							self:Handle()
+							return
+						end
 					end
+					self.slotRetry = os.clock() + 30
 				end
 			elseif State.bees >= 25 and Controls["Hive Slot"] then
 				Gui.SetText(Controls["Hive Slot"], "Next hive slot: 0?")
