@@ -1,3 +1,5 @@
+-- Sanch3zss
+
 local function getActiveFieldBoosts()
 	local boosts = {}
 	for _, zoneName in pairs(fieldByIcon) do
@@ -22,6 +24,37 @@ local function getActiveFieldBoosts()
 	return boosts
 end
 
+local function fieldTieWeight(name)
+	if name == Settings.autofarm.field1 then
+		return 10
+	elseif name == Settings.autofarm.field2 then
+		return 6
+	elseif name == Settings.autofarm.field3 then
+		return 5
+	elseif name == "Pepper Patch" or name == "Coconut Field" or name == "Pine Tree Forest" then
+		return 3
+	elseif name == "Rose Field" then
+		return 2
+	elseif name == "Strawberry Field" then
+		return 1
+	end
+	return 0
+end
+
+local function compareBoostEntries(left, right)
+	local a = left.amount + (if left.wind then 0 else 10)
+	local b = right.amount + (if right.wind then 0 else 10)
+	if a ~= b then
+		return a > b
+	end
+	local wa = fieldTieWeight(left.field)
+	local wb = fieldTieWeight(right.field)
+	if wa ~= wb then
+		return wa > wb
+	end
+	return (left.percent or 0) > (right.percent or 0)
+end
+
 function rankFieldBoosts()
 	local list = {}
 	for fieldName, info in pairs(getActiveFieldBoosts()) do
@@ -30,505 +63,136 @@ function rankFieldBoosts()
 			table.insert(list, { field = fieldName, percent = info.percent, amount = info.amount })
 		end
 	end
-	table.sort(list, function(left, right)
-		local amount = left.amount
-		local amount2 = right.amount
-		if not left.wind then
-			amount += 10
-		end
-		if not right.wind then
-			amount2 += 10
-		end
-		if amount == amount2 then
-			if left.field == "Strawberry Field" or left.field == "Coconut Field" or left.field == "Pine Tree Forest" then
-				amount += 3
-			elseif left.field == "Pepper Patch" then
-				amount += 2
-			elseif left.field == "Rose Field" then
-				amount += 1
-			end
-			if right.field == "Strawberry Field" then
-				amount2 += 3
-			elseif right.field == "Coconut Field" or right.field == "Pine Tree Forest" then
-				amount2 += 3
-			elseif right.field == "Pepper Patch" then
-				amount2 += 2
-			elseif right.field == "Rose Field" then
-				amount2 += 1
-			end
-		end
-		return amount > amount2
-	end)
+	table.sort(list, compareBoostEntries)
 	local item = list[1]
-	local wanted = Settings.boosters.wanted
+	local wanted = Settings.boosters.wanted or 1
 	if item then
-		return item, wanted - item.amount
+		return item, math.max(0, wanted - item.amount)
 	end
-	return item, wanted
+	return nil, wanted
 end
 
-function useFieldBoosters(fieldName, force)
-	local allowed, usedice, dice1field, dice2field, field
-
-	local function checkDiceFields()
-		local jump = false
-		if dice1field then
-			local time = dice1field.time
-			if os.time() - time <= 720 then
-				allowed = dice1field.field ~= field
-				if allowed then
-					if dice2field then
-						local time = dice2field.time
-						if os.time() - time <= 720 then
-							allowed = dice2field.field1 ~= field
-							if allowed then
-								allowed = dice2field.field2 ~= field
-								if not allowed then
-									jump = true
-								end
-							else
-								jump = true
-							end
-						end
-					end
-				else
-					jump = true
-				end
-			end
-		end
-		if not jump then
-			allowed = not usedice or os.time() - usedice > 2
-		end
+local function canGlitterField(field)
+	local g = Cache.Materials.glitter
+	if not g or g.field ~= field then
+		return true
 	end
+	return os.time() - g.time > 905
+end
 
-	if fieldName then
+local function canUseDice()
+	local usedice = Cache.Materials.usedice
+	return not usedice or os.time() - usedice > 2
+end
+
+local function useBoosterItem(itemName, targetField)
+	if itemName == "Glitter" or itemName == "Loaded Dice" then
+		setField(targetField)
+		goToField()
+	end
+	Console.log("Using item:", itemName)
+	if Inventory:Use(itemName) then
+		if itemName == "Field Dice" then
+			Cache.Materials.usedice = os.time()
+			saveConfig(true)
+		elseif itemName == "Loaded Dice" then
+			Cache.Materials.usedice = os.time()
+			Cache.Materials.loaded = os.time()
+			saveConfig(true)
+			task.wait(1)
+		elseif itemName == "Glitter" then
+			Cache.Materials.glitter = { field = targetField, time = os.time() }
+			saveConfig(true)
+			task.wait(1)
+		end
+		return true
+	end
+	return false
+end
+
+function useFieldBoosters(checkReached, force)
+	if checkReached then
 		for zoneName, info in pairs(getActiveFieldBoosts()) do
-			if info.amount >= Settings.boosters.wanted
-				and (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[zoneName]) and (zoneName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
+			if info.amount >= (Settings.boosters.wanted or 1)
+				and (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[zoneName])
+				and (zoneName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
 				return true
 			end
 		end
-		return
+		return false
 	end
+
 	if force then
-		local loadedDice = Settings.boosters.allowed["Loaded Dice"]
-		allowed = Settings.boosters.allowed["Field Dice"]
-		local glitter = Settings.boosters.allowed.Glitter
+		local allowed = Settings.boosters.allowed
+		if not allowed then
+			return
+		end
+		local useLoaded = allowed["Loaded Dice"]
+		local useDice = allowed["Field Dice"]
+		local useGlitter = allowed.Glitter
 		local fieldRanks, boosterRanks = rankFieldBoosts()
-		if boosterRanks > 0 and Settings.boosters.allowed["Blue Field Booster"]
-			and (State.bluehq and not useFieldBoosters(true)) then
+
+		if boosterRanks > 0 and allowed["Blue Field Booster"] and State.bluehq and not useFieldBoosters(true) then
 			ToyUser:Do("Blue Field Booster")
 			fieldRanks, boosterRanks = rankFieldBoosts()
 		end
-		if boosterRanks > 0 and Settings.boosters.allowed["Field Booster"] and State.bees >= 25 and not useFieldBoosters(true) then
+		if boosterRanks > 0 and allowed["Field Booster"] and State.bees >= 25 and not useFieldBoosters(true) then
 			ToyUser:Do("Field Booster")
 			fieldRanks, boosterRanks = rankFieldBoosts()
 		end
-		if boosterRanks > 0 and Settings.boosters.allowed["Red Field Booster"] and State.bees >= 15 and State.redhq
-			and not useFieldBoosters(true) then
+		if boosterRanks > 0 and allowed["Red Field Booster"] and State.redhq and not useFieldBoosters(true) then
 			ToyUser:Do("Red Field Booster")
 			fieldRanks, boosterRanks = rankFieldBoosts()
 		end
-		if loadedDice or allowed or glitter then
-			local glitter2 = Cache.Materials.glitter
-			usedice = Cache.Materials.usedice
-			local loaded = Cache.Materials.loaded
-			dice1field = Cache.Materials.dice1field
-			dice2field = Cache.Materials.dice2field
-			local jump = false
-			if fieldRanks then
-				field = fieldRanks.field
-				if field then
-					jump = true
-				end
+
+		if not (useLoaded or useDice or useGlitter) then
+			return
+		end
+
+		local wanted = Settings.boosters.wanted or 1
+		local loaded = Cache.Materials.loaded
+		local targetField = (fieldRanks and fieldRanks.field) or Settings.autofarm.field1
+		local curAmount = fieldRanks and fieldRanks.amount or 0
+		local leftSec = fieldRanks and (fieldRanks.percent * 900) or 0
+
+		if curAmount == 0 then
+			if Settings.boosters.required then
+				return
 			end
-			if not jump then
-				field = Settings.autofarm.field1
+			if useDice and canUseDice() and Inventory:Has({ ["Field Dice"] = 1 }, true) then
+				useBoosterItem("Field Dice", targetField)
+			elseif useLoaded and canUseDice() and (not loaded or os.time() - loaded > 120) and Inventory:Has({ ["Loaded Dice"] = 1 }, true) then
+				useBoosterItem("Loaded Dice", targetField)
+			elseif useGlitter and canGlitterField(targetField) and Inventory:Has({ Glitter = 1 }, true) then
+				useBoosterItem("Glitter", targetField)
 			end
-			local jump3 = false
-			if Settings.boosters.wanted > 2 and fieldRanks then
-				if fieldRanks.amount == 1 and glitter2 then
-					if os.time() - glitter2.time < 900 then
-						field = glitter2.field
-					end
-					if boosterRanks == 0 then
-						jump3 = true
-					end
-				else
-					if boosterRanks == 0 and fieldRanks then
-						jump3 = true
-					end
-				end
-			else
-				if boosterRanks == 0 and fieldRanks then
-					jump3 = true
-				end
-			end
-			if jump3 then
-				local diceName
-				local jump = false
-				local jump2 = false
-				local jump3 = false
-				local jump4 = false
-				if allowed then
-					if loadedDice then
-						allowed = fieldRanks.percent * 15 < 2
-						if allowed then
-							allowed = fieldRanks.percent * 15 > 0.5
-							if allowed then
-								checkDiceFields()
-							end
-						end
-					elseif fieldRanks.percent < 0.3 and fieldRanks.percent > 0.1 then
-						checkDiceFields()
-					else
-						jump4 = true
-					end
-				end
-				if not jump4 and allowed then
-					diceName = "Field Dice"
-					if diceName and Inventory:Has({ Glitter = 1, ["Field Dice"] = 1 }, true, true) then
-						if diceName == "Glitter" or diceName == "Loaded Dice" then
-							setField(field)
-							goToField()
-						end
-						jump2 = true
-					else
-						jump3 = true
-					end
-				end
-				if jump3 then
-					jump = true
-				else
-					if not jump2 then
-						diceName = nil
-						local jump2 = false
-						local jump3 = false
-						local jump4 = false
-						local jump5 = false
-						local jump6 = false
-						if glitter then
-							local jump = false
-							if loadedDice then
-								diceName = nil
-								if fieldRanks.percent * 15 >= 0.5 then
-									jump = true
-								end
-							else
-								if fieldRanks.percent >= 0.1 then
-									diceName = nil
-									jump = true
-								end
-							end
-							if not jump then
-								local jump = false
-								if glitter2 and glitter2.field == field then
-									local time = glitter2.time
-									diceName = nil
-									if os.time() - time <= 905 then
-										jump = true
-									end
-								end
-								if not jump then
-									if usedice then
-										diceName = nil
-										if os.time() - usedice > 2 then
-											diceName = "Glitter"
-											jump6 = true
-										end
-									else
-										diceName = "Glitter"
-										jump6 = true
-									end
-								end
-							end
-						end
-						if not jump6 and diceName == "Loaded Dice" then
-							if diceName == "Loaded Dice" then
-								jump4 = true
-							else
-								jump5 = true
-							end
-						end
-						if jump5 then
-							jump2 = true
-						else
-							if not jump4 then
-								if diceName and Inventory:Has({ Glitter = 1, ["Field Dice"] = 1 }, true, true) then
-									if diceName ~= "Glitter" and diceName ~= "Loaded Dice" then
-										jump2 = true
-									end
-								else
-									jump3 = true
-								end
-							end
-						end
-						if jump3 then
-							jump = true
-						else
-							if not jump2 then
-								setField(field)
-								goToField()
-							end
-						end
-					end
-				end
-				if not jump then
-					Console.log("Using item:", diceName)
-					if Inventory:Use(diceName) then
-						if diceName == "Field Dice" then
-							Cache.Materials.usedice = os.time()
-							saveConfig(true)
-						else
-							local jump = false
-							if diceName == "Loaded Dice" then
-								Cache.Materials.usedice = os.time()
-								Cache.Materials.loaded = os.time()
-							else
-								if diceName == "Glitter" or boosterRanks < 1 then
-									Cache.Materials.glitter = { field = field, time = os.time() }
-								else
-									jump = true
-								end
-							end
-							if not jump then
-								saveConfig(true)
-								task.wait(1)
-							end
-						end
-					end
-					return
-				end
-			else
-				local diceName = nil
-				local jump3 = false
-				local jump4 = false
-				local jump5 = false
-				local jump6 = false
-				if boosterRanks > 0 then
-					local jump = false
-					local jump2 = false
-					local jump3 = false
-					if Settings.boosters.required then
-						diceName = nil
-						if boosterRanks >= Settings.boosters.wanted then
-							if diceName == "Loaded Dice" then
-								if diceName == "Loaded Dice" then
-									jump = true
-								else
-									jump2 = true
-								end
-							else
-								jump3 = true
-							end
-						end
-					end
-					if not jump3 then
-						if jump2 then
-							jump6 = true
-						else
-							if jump then
-								jump5 = true
-							else
-								if loadedDice and not allowed and not glitter and ((not usedice or os.time() - usedice > 2)
-									and (Settings.boosters.wanted < 4 and Inventory:Has({ ["Loaded Dice"] = 1 }, true, true))) then
-									diceName = "Loaded Dice"
-									if diceName == "Loaded Dice" then
-										jump5 = true
-									else
-										jump6 = true
-									end
-								else
-									local allowed2 = not loadedDice
-									local jump2 = false
-									if not loadedDice then
-										if allowed then
-											allowed2 = not glitter and (not usedice or os.time() - usedice > 2)
-										else
-											jump2 = true
-										end
-									end
-									if not jump2
-										and (allowed2 and (Settings.boosters.wanted == 1 or fieldRanks and fieldRanks.percent < 0.3)) then
-										diceName = "Field Dice"
-									else
-										local jump = false
-										local jump2 = false
-										local jump3 = false
-										if loadedDice then
-											if boosterRanks > 2 and (not usedice or os.time() - usedice > 2) then
-												local jump3 = false
-												if dice1field then
-													local time = dice1field.time
-													if os.time() - time <= 780 then
-														if dice1field.field == field then
-															jump3 = true
-														elseif dice2field then
-															local time = dice2field.time
-															if os.time() - time <= 720
-																and (dice2field.field1 == field or dice2field.field2 == field) then
-																jump3 = true
-															end
-														end
-													end
-												end
-												if not jump3 and Inventory:Has({ ["Loaded Dice"] = 1 }, true) then
-													diceName = "Loaded Dice"
-													if diceName == "Loaded Dice" then
-														jump = true
-													else
-														jump2 = true
-													end
-												end
-											end
-										else
-											if not allowed and glitter then
-												if glitter2 then
-													local time = glitter2.time
-													if os.time() - time > 905 then
-														diceName = "Glitter"
-														jump3 = true
-													end
-												else
-													diceName = "Glitter"
-													jump3 = true
-												end
-											end
-										end
-										if not jump3 then
-											if jump2 then
-												jump6 = true
-											else
-												if jump then
-													jump5 = true
-												else
-													local jump = false
-													if glitter and (not usedice or os.time() - usedice > 2)
-														and ((not loaded or os.time() - loaded > 120) and (allowed or loadedDice)) then
-														if glitter2 and glitter2.field == field then
-															local time = glitter2.time
-															if os.time() - time > 905 then
-																diceName = "Glitter"
-																jump = true
-															end
-														else
-															diceName = "Glitter"
-															jump = true
-														end
-													end
-													if not jump then
-														if allowed then
-															allowed = not usedice or os.time() - usedice > 2
-														end
-														diceName = nil
-														local jump = false
-														if allowed then
-															if dice1field then
-																local time = dice1field.time
-																if os.time() - time > 720 then
-																	diceName = "Field Dice"
-																	jump = true
-																else
-																	diceName = nil
-																	if dice1field.field ~= field then
-																		if dice2field then
-																			local time = dice2field.time
-																			if os.time() - time > 720 then
-																				diceName = "Field Dice"
-																				jump = true
-																			else
-																				diceName = nil
-																				if dice2field.field1 ~= field then
-																					diceName = nil
-																					if dice2field.field2 ~= field then
-																						diceName = "Field Dice"
-																						jump = true
-																					end
-																				end
-																			end
-																		else
-																			diceName = "Field Dice"
-																			jump = true
-																		end
-																	end
-																end
-															else
-																diceName = "Field Dice"
-																jump = true
-															end
-														end
-														if not jump and diceName == "Loaded Dice" then
-															if diceName == "Loaded Dice" then
-																jump5 = true
-															else
-																jump6 = true
-															end
-														end
-													end
-												end
-											end
-										end
-									end
-								end
-							end
-						end
-					end
-				else
-					if diceName == "Loaded Dice" then
-						if diceName == "Loaded Dice" then
-							jump5 = true
-						else
-							jump6 = true
-						end
-					end
-				end
-				if jump6 then
-					jump3 = true
-				else
-					if not jump5 then
-						if diceName and Inventory:Has({ Glitter = 1, ["Field Dice"] = 1 }, true, true) then
-							if diceName ~= "Glitter" and diceName ~= "Loaded Dice" then
-								jump3 = true
-							end
-						else
-							jump4 = true
-						end
-					end
-				end
-				if not jump4 then
-					if not jump3 then
-						setField(field)
-						goToField()
-					end
-					Console.log("Using item:", diceName)
-					if Inventory:Use(diceName) then
-						if diceName == "Field Dice" then
-							Cache.Materials.usedice = os.time()
-							saveConfig(true)
-						else
-							local jump = false
-							if diceName == "Loaded Dice" then
-								Cache.Materials.usedice = os.time()
-								Cache.Materials.loaded = os.time()
-							else
-								if diceName == "Glitter" or boosterRanks < 1 then
-									Cache.Materials.glitter = { field = field, time = os.time() }
-								else
-									jump = true
-								end
-							end
-							if not jump then
-								saveConfig(true)
-								task.wait(1)
-							end
-						end
-					end
-					return
-				end
-			end
+			return
+		end
+
+		local glitterReady = useGlitter and canGlitterField(targetField) and Inventory:Has({ Glitter = 1 }, true)
+
+		if glitterReady and leftSec <= 90 then
+			useBoosterItem("Glitter", targetField)
+			return
+		end
+
+		if useDice and canUseDice() and leftSec <= 120 and (not glitterReady) and Inventory:Has({ ["Field Dice"] = 1 }, true) then
+			useBoosterItem("Field Dice", targetField)
+			return
+		end
+
+		if useLoaded and curAmount < wanted and canUseDice() and (not loaded or os.time() - loaded > 120) and Inventory:Has({ ["Loaded Dice"] = 1 }, true) then
+			useBoosterItem("Loaded Dice", targetField)
+			return
+		end
+
+		if useDice and not useGlitter and not useLoaded and curAmount < wanted and canUseDice() and Inventory:Has({ ["Field Dice"] = 1 }, true) then
+			useBoosterItem("Field Dice", targetField)
+			return
 		end
 		return
 	end
+
 	local list = {}
 	if Settings.toys.farmwinds then
 		for key, wind in pairs(Buffs.Winds) do
@@ -539,39 +203,14 @@ function useFieldBoosters(fieldName, force)
 	end
 	if Settings.boosters.enabled2 then
 		for zoneName, info in pairs(getActiveFieldBoosts()) do
-			if info.amount >= Settings.boosters.min
-				and (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[zoneName]) and (zoneName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
-				table.insert(list, { field = zoneName, amount = info.amount })
+			if info.amount >= (Settings.boosters.min or 1)
+				and (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[zoneName])
+				and (zoneName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
+				table.insert(list, { field = zoneName, amount = info.amount, percent = info.percent })
 			end
 		end
 	end
-	table.sort(list, function(left, right)
-		local amount = left.amount
-		local amount2 = right.amount
-		if not left.wind then
-			amount += 10
-		end
-		if not right.wind then
-			amount2 += 10
-		end
-		if amount == amount2 then
-			if left.field == "Pepper Patch" or left.field == "Coconut Field" or left.field == "Pine Tree Forest" then
-				amount += 3
-			elseif left.field == "Rose Field" then
-				amount += 2
-			elseif left.field == "Strawberry Field" then
-				amount += 1
-			end
-			if right.field == "Pepper Patch" or right.field == "Coconut Field" or right.field == "Pine Tree Forest" then
-				amount2 += 3
-			elseif right.field == "Rose Field" then
-				amount2 += 2
-			elseif right.field == "Strawberry Field" then
-				amount2 += 1
-			end
-		end
-		return amount > amount2
-	end)
+	table.sort(list, compareBoostEntries)
 	local item = list[1]
 	if item then
 		setField(item.field)
