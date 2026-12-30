@@ -83,15 +83,15 @@ function GameEvents:LocalFX(effect, info)
 			Objects.bubbles[info.ID] = nil
 			return
 		end
-		if effect == "FallingCoconut" and (info.Target == LocalPlayer or info.Combo) then
-			if info.Radius == 20 then
+		if effect == "FallingCoconut" then
+			if not info.Friendly and info.Pos and (info.Radius or 0) >= 15 then
 				local options = { Name = true, Position = info.Pos }
 				if State.coconuts then
 					State.coconuts = State.coconuts + 1
 				end
 				threadCount += 1
 				Objects.crabcoconuts[options] = os.time()
-				Threads.list[threadCount] = task.delay(2.6, function()
+				Threads.list[threadCount] = task.delay(info.Dur or 2.6, function()
 					if Objects then
 						Objects.crabcoconuts[options] = nil
 						return
@@ -99,29 +99,31 @@ function GameEvents:LocalFX(effect, info)
 				end)
 				return
 			end
-			if info.Radius == 13 and info.Friendly and (info.Combo and Settings.autofarm.farmcombococonuts) then
-				local options = { Name = true, Position = info.Pos, Points = info.Points }
-				threadCount += 1
-				Objects.combococonuts[options] = true
-				Threads.list[threadCount] = task.delay(info.Dur, function()
-					if Objects then
-						Objects.combococonuts[options] = nil
-						return
-					end
-				end)
-				return
-			end
-			if info.Radius == 13 and info.Friendly then
-				local options = { Name = true, Position = info.Pos, Start = os.time() }
-				threadCount += 1
-				Objects.coconuts[options] = true
-				Threads.list[threadCount] = task.delay(info.Dur, function()
-					if Objects then
-						Objects.coconuts[options] = nil
-						return
-					end
-				end)
-				return
+			if info.Target == LocalPlayer or info.Combo then
+				if info.Radius == 13 and info.Friendly and (info.Combo and Settings.autofarm.farmcombococonuts) then
+					local options = { Name = true, Position = info.Pos, Points = info.Points }
+					threadCount += 1
+					Objects.combococonuts[options] = true
+					Threads.list[threadCount] = task.delay(info.Dur, function()
+						if Objects then
+							Objects.combococonuts[options] = nil
+							return
+						end
+					end)
+					return
+				end
+				if info.Radius == 13 and info.Friendly then
+					local options = { Name = true, Position = info.Pos, Start = os.time() }
+					threadCount += 1
+					Objects.coconuts[options] = true
+					Threads.list[threadCount] = task.delay(info.Dur, function()
+						if Objects then
+							Objects.coconuts[options] = nil
+							return
+						end
+					end)
+					return
+				end
 			end
 		else
 			if (effect == "FallingStar" or effect == "BeesmasLightsFallingStar") and info.Target == LocalPlayer then
