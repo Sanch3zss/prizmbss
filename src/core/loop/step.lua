@@ -316,9 +316,7 @@ function mainStep()
 					setField(fieldName2)
 				end
 			end
-			if toys.enabled and Settings.boosters.enabled2 and Settings.boosters.allowed then
-				useFieldBoosters()
-			elseif toys.farmwinds then
+			if Settings.boosters.enabled2 or toys.farmwinds then
 				useFieldBoosters()
 			end
 		end

@@ -1,23 +1,23 @@
 Buffs = {}
 Prizm.Buffs = Buffs
 fieldByIcon = {
-	["rbxassetid://2908769047"] = "Dandelion Field",
-	["rbxassetid://2908769405"] = "Sunflower Field",
-	["rbxassetid://2908769124"] = "Mushroom Field",
-	["rbxassetid://2908768973"] = "Clover Field",
-	["rbxassetid://2908768899"] = "Blue Flower Field",
-	["rbxassetid://2908768829"] = "Bamboo Field",
-	["rbxassetid://2908769301"] = "Spider Field",
-	["rbxassetid://2908769330"] = "Strawberry Field",
-	["rbxassetid://2908769153"] = "Pineapple Patch",
-	["rbxassetid://2908769372"] = "Stump Field",
-	["rbxassetid://2908768937"] = "Cactus Field",
-	["rbxassetid://2908769220"] = "Pumpkin Patch",
-	["rbxassetid://2908769190"] = "Pine Tree Forest",
-	["rbxassetid://2908818982"] = "Rose Field",
-	["rbxassetid://2908769086"] = "Mountain Top Field",
-	["rbxassetid://2908769010"] = "Coconut Field",
-	["http://www.roblox.com/asset/?id=3835712489"] = "Pepper Patch",
+	["2908769047"] = "Dandelion Field",
+	["2908769405"] = "Sunflower Field",
+	["2908769124"] = "Mushroom Field",
+	["2908768973"] = "Clover Field",
+	["2908768899"] = "Blue Flower Field",
+	["2908768829"] = "Bamboo Field",
+	["2908769301"] = "Spider Field",
+	["2908769330"] = "Strawberry Field",
+	["2908769153"] = "Pineapple Patch",
+	["2908769372"] = "Stump Field",
+	["2908768937"] = "Cactus Field",
+	["2908769220"] = "Pumpkin Patch",
+	["2908769190"] = "Pine Tree Forest",
+	["2908818982"] = "Rose Field",
+	["2908769086"] = "Mountain Top Field",
+	["2908769010"] = "Coconut Field",
+	["3835712489"] = "Pepper Patch",
 }
 list = {}
 for _, child in ipairs(LocalPlayer.PlayerGui.ScreenGui:GetChildren()) do
@@ -83,6 +83,10 @@ for _, icon in ipairs(bearIcons) do
 	buffIcons[icon] = { name = "Bear", graph = "bear" }
 end
 
+local function isCloseColor(a, b)
+	return math.abs(a.R - b.R) < 0.03 and math.abs(a.G - b.G) < 0.03 and math.abs(a.B - b.B) < 0.03
+end
+
 function updateBuff(child, active)
 	if not child:FindFirstChild("BG") or not child.BG:FindFirstChild("Icon") then
 		return
@@ -116,23 +120,47 @@ function updateBuff(child, active)
 		Buffs.Materials[materialIcons[icon]] = active and true or nil
 	elseif nectarIcons[icon] then
 		Buffs.Nectar[nectarIcons[icon]] = active and bar or nil
-	elseif fieldByIcon[image] then
-		local fieldName = fieldByIcon[image]
-		if bar.BackgroundColor3 == Color3.fromRGB(255, 228, 81) then
+	elseif icon and fieldByIcon[icon] then
+		local fieldName = fieldByIcon[icon]
+		if isCloseColor(bar.BackgroundColor3, Color3.fromRGB(255, 228, 81)) then
 			Buffs.Fields[fieldName] = active and { Text = label, Percent = bar } or nil
-		elseif bar.BackgroundColor3 == Color3.fromRGB(231, 248, 255) then
+		elseif isCloseColor(bar.BackgroundColor3, Color3.fromRGB(231, 248, 255)) then
 			local amount = string.gsub(label.Text, "x", "")
 			Buffs.Winds[fieldName] = active and (tonumber(amount) or 1) or nil
 		end
 	end
 end
 
-Connections:Add("boosts", State.boostsgrid.ChildAdded:Connect(function(child)
+local function watchTile(child)
 	updateBuff(child, true)
+	local bg = child:FindFirstChild("BG")
+	if not bg then
+		return
+	end
+	local iconObj = bg:FindFirstChild("Icon")
+	local barObj = bg:FindFirstChild("Bar")
+	if iconObj then
+		iconObj:GetPropertyChangedSignal("Image"):Connect(function()
+			if child.Parent == State.boostsgrid then
+				updateBuff(child, true)
+			end
+		end)
+	end
+	if barObj then
+		barObj:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+			if child.Parent == State.boostsgrid then
+				updateBuff(child, true)
+			end
+		end)
+	end
+end
+
+Connections:Add("boosts", State.boostsgrid.ChildAdded:Connect(function(child)
+	watchTile(child)
 end))
 Connections:Add("boosts2", State.boostsgrid.ChildRemoved:Connect(function(child)
 	updateBuff(child, false)
 end))
 for _, child in ipairs(State.boostsgrid:GetChildren()) do
-	updateBuff(child, true)
+	watchTile(child)
 end

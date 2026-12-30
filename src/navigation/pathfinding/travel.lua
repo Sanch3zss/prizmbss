@@ -190,6 +190,7 @@ function walkPath(position, placeName)
 		end
 		getHumanoid():MoveTo(part.Position)
 		local count = 0
+		local jumpedOnStall = false
 		while true do
 			local dist = distanceTo(part.Position, true)
 			local reachRadius = needsPrecision and 4 or math.clamp(4 + (getHumanoid().WalkSpeed - 40) * 0.08, 4, 8)
@@ -211,7 +212,11 @@ function walkPath(position, placeName)
 			end
 			if distanceTo(position) < 0.1 then
 				count += dt
-				if count > 0.35 then
+				if not isJump and not jumpedOnStall and count >= 0.15 and part.Position.Y >= getRoot().Position.Y - 1 then
+					jumpedOnStall = true
+					jump()
+					getHumanoid():MoveTo(part.Position)
+				elseif count > (jumpedOnStall and 0.55 or 0.35) then
 					State.pathspeedcap = nil
 					State.traveluntil = nil
 					stopMovement()

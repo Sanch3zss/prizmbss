@@ -1,12 +1,33 @@
+local function getActiveFieldBoosts()
+	local boosts = {}
+	for _, zoneName in pairs(fieldByIcon) do
+		local tile = Game.BuffTile and secureCall(Game.BuffTile, zoneName .. " Boost")
+		if tile then
+			local dur = tonumber(tile.TimerDur) or 900
+			local start = tonumber(tile.TimerStart) or 0
+			local left = dur - (os.time() - start)
+			if left > 0 then
+				local pct = math.clamp(left / math.max(1, dur), 0, 1)
+				local amt = tonumber(tile.Combo) or 1
+				boosts[zoneName] = { amount = amt, percent = pct }
+			end
+		end
+	end
+	for fieldName, field in pairs(Buffs.Fields) do
+		if not boosts[fieldName] then
+			local text = string.gsub(field.Text.Text, "x", "")
+			boosts[fieldName] = { amount = tonumber(text) or 1, percent = field.Percent.Size.Y.Scale }
+		end
+	end
+	return boosts
+end
+
 function rankFieldBoosts()
 	local list = {}
-	for fieldName, field in pairs(Buffs.Fields) do
+	for fieldName, info in pairs(getActiveFieldBoosts()) do
 		if (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[fieldName])
 			and (fieldName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
-			local options = { field = fieldName, percent = field.Percent.Size.Y.Scale }
-			local text = string.gsub(field.Text.Text, "x", "")
-			options.amount = tonumber(text) or 1
-			table.insert(list, options)
+			table.insert(list, { field = fieldName, percent = info.percent, amount = info.amount })
 		end
 	end
 	table.sort(list, function(left, right)
@@ -81,10 +102,9 @@ function useFieldBoosters(fieldName, force)
 	end
 
 	if fieldName then
-		for fieldName, field in pairs(Buffs.Fields) do
-			local text = string.gsub(field.Text.Text, "x", "")
-			if (tonumber(text) or 1) >= Settings.boosters.wanted
-				and (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[fieldName]) and (fieldName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
+		for zoneName, info in pairs(getActiveFieldBoosts()) do
+			if info.amount >= Settings.boosters.wanted
+				and (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[zoneName]) and (zoneName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
 				return true
 			end
 		end
@@ -518,12 +538,10 @@ function useFieldBoosters(fieldName, force)
 		end
 	end
 	if Settings.boosters.enabled2 then
-		for fieldName, field in pairs(Buffs.Fields) do
-			local text = string.gsub(field.Text.Text, "x", "")
-			local number = tonumber(text) or 1
-			if number >= Settings.boosters.min
-				and (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[fieldName]) and (fieldName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
-				table.insert(list, { field = fieldName, amount = number })
+		for zoneName, info in pairs(getActiveFieldBoosts()) do
+			if info.amount >= Settings.boosters.min
+				and (not Settings.boosters.fieldsblacklist or not Settings.boosters.fieldsblacklist[zoneName]) and (zoneName ~= "Coconut Field" or isMobReady(Spawners.CoconutCrab)) then
+				table.insert(list, { field = zoneName, amount = info.amount })
 			end
 		end
 	end
