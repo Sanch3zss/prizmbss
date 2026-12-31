@@ -59,6 +59,7 @@ return {
 	"world/trackers/collectibles",
 	"world/trackers/planters_monsters",
 	"world/trackers/particles",
+	"world/trackers/lobs",
 	"world/trackers/entities/field_effects",
 	"world/trackers/entities/world_objects",
 	"systems/interface",

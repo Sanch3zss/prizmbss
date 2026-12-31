@@ -112,6 +112,7 @@ do
 	farmSettingsFolder.AddSwitch("Farm Leaves", function(enabled)
 		trackFlowers(enabled)
 	end, "autofarm", "farmleaves")
+	farmSettingsFolder.AddSwitch("Farm Lobs", nil, "autofarm", "farmlobs")
 	farmSettingsFolder.AddSwitch("Farm Marks", function(enabled)
 		Overlap:task(enabled)
 	end, "autofarm", "farmmarks")

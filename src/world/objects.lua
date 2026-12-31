@@ -10,7 +10,7 @@ Objects = {
 	antfire = {}, aphids = {}, avoid = {}, balloons = {}, blooms = {}, bubbles = {}, clouds = {}, cococrab = {},
 	coconuts = {}, combococonuts = {}, commando = {}, crabcoconuts = {}, dupedbear = {}, dupedsmiley = {},
 	dupedtokens = {}, fireflies = {}, flames = {}, fuzzbombs = {}, guiding = {}, grenades = {}, kingbeetle = {},
-	leaves = {}, marks = {}, meteors = {}, mobs = {}, petals = {}, planters = {}, precise = {}, precise2 = {},
+	leaves = {}, lobs = {}, marks = {}, meteors = {}, mobs = {}, petals = {}, planters = {}, precise = {}, precise2 = {},
 	precisemark = {}, puffshrooms = {}, puppyball = {}, showers = {}, slots = {}, snowbear = {},
 	sprinklers = {}, sprouts = {}, stickers = {}, stumpsnail = {}, triangulate = {}, tunnelbear = {}, totems = {},
 	tokenlink = {}, tokens = {}, passedtokens = {}, stickbug = {}, stickbugtext = {}, giftedvicious = {}, vicious = {}, windy = {},

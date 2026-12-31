@@ -66,6 +66,22 @@ function collectPetal(petal, options)
 	return true
 end
 
+function collectLob(lob, options)
+	local startTime = os.clock()
+	local lastPos = nil
+	while Objects.lobs[lob.ID] == lob and updateLob(lob) and os.clock() - startTime < 8
+		and (lob.GroundBounces > 0 or workspace:GetServerTimeNow() <= lob.LandTime + 0.25)
+		and getHumanoid().Health > 0 and (not options.avoid or not crossesDanger(lob.Position, options.avoid)) do
+		local pos = lob.Position
+		if distanceTo(pos, true) > 2.5 or (lastPos and (pos - lastPos).Magnitude > 1) then
+			getHumanoid():MoveTo(pos)
+			lastPos = pos
+		end
+		RunService.Heartbeat:Wait()
+	end
+	return true
+end
+
 function waitAtTarget(token)
 	local startTime = os.clock()
 	while RunService.Heartbeat:Wait() do

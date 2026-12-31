@@ -2,7 +2,7 @@
 
 local DEFAULT_BRANCHES = { "tokens", "stars", "convert", "events", "pattern" }
 local DEFAULT_SUBORDERS = {
-	tokens = { "tok_priority", "tok_bubbles", "tok_precise", "tok_marks", "tok_duped" },
+	tokens = { "tok_priority", "tok_lobs", "tok_bubbles", "tok_precise", "tok_marks", "tok_duped" },
 	stars = { "star_pop", "star_scorch", "star_gummy", "star_guiding" },
 	convert = { "conv_bag", "conv_balloon", "conv_mask" },
 	events = { "ev_sprouts", "ev_puff", "ev_anomalies" },
@@ -87,6 +87,12 @@ local NODE_DEFS = {
 			end
 		end,
 		sub = function() return if Settings.autofarm.prioritytokens then "Strict Order" else "Off" end,
+	},
+	tok_lobs = {
+		title = "Lobs",
+		get = function() return Settings.autofarm.farmlobs end,
+		set = function(v) Settings.autofarm.farmlobs = v end,
+		sub = function() return if Settings.autofarm.farmlobs then "Active" else "Off" end,
 	},
 	tok_bubbles = {
 		title = "Bubbles & Balloons",

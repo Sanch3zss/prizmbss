@@ -4,7 +4,7 @@ GameEvents = {
 		CCRocket = true, CCRocketCrosshairs = true, CCRocketCrosshairsOld = true, DiamondDrain = true, EggShield = true,
 		FallingCoal = true, FallingCoconut = true, FallingSnowflake = true, FallingStar = true, FieldRectPulses = true,
 		FieldStar = true, GoldenRake = true, GummyStar = true, Gummyball = true, HoneyHammer = true, InspireStar = true,
-		JellyBeanToss = true, KickableCoconut = true, KickedComboCoconut = true, LocalFlames = true,
+		JellyBeanToss = true, KickableCoconut = true, KickedComboCoconut = true, Lob = true, LocalFlames = true,
 		MechsquitoShot = true, MythicMeteor = true, OrbExplode = true, PartyPopper = true, PetalShuriken = true,
 		PluckedPetal = true, PopStar = true, PorcelainDipperAbility = true, PuffshroomSporeThrow = true,
 		RectPulse = true, RingPulse = true, ScorchingStar = true, SnowballThrow = true, SnowflakeBreeze = true,

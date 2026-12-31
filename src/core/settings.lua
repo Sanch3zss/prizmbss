@@ -22,7 +22,7 @@ Settings = {
 		autoscorchingstar = true, scorchingscore = 0, autoguidingstar = false, guidingfieldblacklist = false,
 		smileytime = 4, farmcombococonuts = true, combofield = false, comboamount = 0, farmblooms = false,
 		farmpetals = true, farmbubbles = false, farmcoconuts = true, farmdupedtokens = true, farmfireflies = false,
-		farmfires = false, farmfuzzbombs = false, farmleaves = false, farmmarks = false, farmmeteorshowers = false,
+		farmfires = false, farmfuzzbombs = false, farmleaves = false, farmlobs = true, farmmarks = false, farmmeteorshowers = false,
 		farmprecise = true, farmprecisemark = true, trackprecise = false, precisemin = 30, farmpuppyball = true,
 		farmshowers = true, farmtriangulate = false, farmclouds = true, farmballoons2 = false,
 		ignorehoneytokens = false, ignoredtokens = false, farmposenabled = false, farmposition = false, prioritytokens = false, tokenorder = false,

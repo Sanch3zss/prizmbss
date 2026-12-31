@@ -159,6 +159,8 @@ function collectTarget(options)
 		return waitUntilGone(target, "combococonuts", 10, true, nil, Settings.detected.fastcoconuttween)
 	elseif kind == "Coconut" then
 		return waitUntilGone(target, "coconuts", 10, true, nil, Settings.detected.fastcoconuttween)
+	elseif kind == "Lob" then
+		return collectLob(target, options)
 	elseif kind == "Precise Convert" then
 		return standInCrosshair(target, options)
 	elseif kind == "Precise Mark Convert" then

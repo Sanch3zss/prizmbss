@@ -301,6 +301,31 @@ function pickTarget(options)
 				return "Coconut", best.v
 			end
 		end
+		if not options.nowait and autofarm.farmlobs then
+			local now = workspace:GetServerTimeNow()
+			local walkSpeed = math.max(getHumanoid().WalkSpeed, 16)
+			for _, lob in pairs(Objects.lobs) do
+				if not updateLob(lob) then
+					continue
+				end
+				local inField = if options.ignorefield then not fieldAt(lob.Position) else fieldAt(lob.Position) == fieldPart
+				if not inField or (options.avoid and crossesDanger(lob.Position, options.avoid)) then
+					continue
+				end
+				local distance = distanceTo(lob.Position, true)
+				local timeLeft = lob.LandTime - now
+				local walkTime = math.max(distance - (lob.Reach or 9) * 0.6, 0) / walkSpeed
+				if (timeLeft > -0.15 and walkTime <= timeLeft + 0.2) or lob.GroundBounces > 0 then
+					local score = lob.LandTime + distance * 0.005
+					if not best or score < best.score then
+						best = { score = score, v = lob }
+					end
+				end
+			end
+			if best then
+				return "Lob", best.v
+			end
+		end
 		if options.blooms and not options.origin and not options.range
 			and (not autofarm.autoscorchingstar or not Buffs["Scorching Star Aura"]) then
 			local best = nil
