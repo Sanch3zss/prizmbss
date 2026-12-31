@@ -8,6 +8,7 @@ State = {
 	redfields = {},
 	whitefields = {},
 	questneeds = {},
+	missedspawns = {},
 	conversions = 0,
 	honeymade = 0,
 	deaths = setmetatable({}, { __mode = "k" }),

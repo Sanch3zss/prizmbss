@@ -1,3 +1,8 @@
+local function isAttackingMe(mob)
+	local target = mob:FindFirstChild("Target")
+	return mob.Parent and target and target.Value and target.Value.Name == LocalPlayer.Name
+end
+
 function killBugs(spawnerName, otherName)
 	local spawner = Spawners[spawnerName]
 	local spawner2 = Spawners[otherName]
@@ -13,6 +18,7 @@ function killBugs(spawnerName, otherName)
 			for _, object in ipairs({ spawner, spawner2 }) do
 				table.insert(list2, object.MonsterType)
 				count2 += 1
+				Threads:Cancel(object.Name)
 				Threads:Add(object.Name, function()
 					while Objects and RunService.Heartbeat:Wait() do
 						if object.timer.Visible then
@@ -47,11 +53,21 @@ function killBugs(spawnerName, otherName)
 				end
 			end
 			local startTime2 = os.clock()
+			local overdue = Inventory.GetSpawnOverdue(spawner)
 			while not done and os.clock() - startTime2 < 2 do
 				RunService.Heartbeat:Wait()
 			end
 			if not done then
-				setCachedTime(spawner.Name, os.time() + 300)
+				local reached = fieldAt(getRoot().Position) == cactusField
+				for _, object in pairs({ spawner, spawner2 }) do
+					Threads:Cancel(object.Name)
+					if reached and not isMobReady(object) then
+						Inventory.MissSpawn(object, Inventory.GetSpawnOverdue(object))
+					end
+				end
+				if not reached then
+					setCachedTime(spawner.Name, os.time() + 300)
+				end
 				return
 			end
 			while count ~= count2 and os.clock() - startTime2 < 30 and RunService.Heartbeat:Wait() do
@@ -80,6 +96,17 @@ function killBugs(spawnerName, otherName)
 			end
 			for _, object in pairs({ spawner, spawner2 }) do
 				Threads:Cancel(object.Name)
+			end
+			if spawner.timer.Visible then
+				Inventory.LearnSpawnDelay(spawner, overdue)
+			else
+				local fighting = false
+				for object in pairs(list) do
+					fighting = fighting or isAttackingMe(object)
+				end
+				if not fighting then
+					Inventory.MissSpawn(spawner, overdue)
+				end
 			end
 			for object, origin in pairs(list) do
 				local stats = Webhook.stats

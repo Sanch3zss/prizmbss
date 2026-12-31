@@ -30,7 +30,8 @@ function isMobReady(spawner, strict)
 		end
 		return
 	end
-	local remaining = cooldown - (workspace:GetServerTimeNow() - monsterTime)
+	local spawnDelay = Cache.SpawnDelays and Cache.SpawnDelays[spawner.MonsterType] or 0
+	local remaining = cooldown + spawnDelay - (workspace:GetServerTimeNow() - monsterTime)
 	if remaining <= 0 then
 		return
 	end
@@ -44,6 +45,28 @@ function isMobReady(spawner, strict)
 		return string.format("%02i:%02i", math.floor(remaining / 60), math.floor(remaining % 60))
 	end
 	return math.floor(remaining) .. "s"
+end
+
+function Inventory.GetSpawnOverdue(spawner)
+	local monsterTime = Game:Cache({ "MonsterTimes", spawner.Name })
+	local cooldown = secureCall(Game.ClientMonsterTools, spawner.Name)
+	if monsterTime and cooldown then
+		return workspace:GetServerTimeNow() - monsterTime - cooldown
+	end
+end
+
+function Inventory.MissSpawn(spawner, overdue)
+	State.missedspawns[spawner.Name] = true
+	setCachedTime(spawner.Name, os.time() + (overdue and overdue < 300 and 60 or 300))
+end
+
+function Inventory.LearnSpawnDelay(spawner, overdue)
+	if State.missedspawns[spawner.Name] and overdue and overdue > 0 and overdue <= 300 then
+		Cache.SpawnDelays = Cache.SpawnDelays or {}
+		Cache.SpawnDelays[spawner.MonsterType] = math.ceil(overdue)
+		saveConfig(true)
+	end
+	State.missedspawns[spawner.Name] = nil
 end
 
 function Inventory.NeedsFullGrowth(planter)
