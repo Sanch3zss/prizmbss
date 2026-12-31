@@ -18,7 +18,7 @@ local activeStars = {}
 local withoutBuff = { Gumdrops = true, Snowflake = true, ["Jelly Beans"] = true }
 
 local function hasBuff(buffName)
-	return secureCall(Game.BuffTile, buffName) ~= nil
+	return Game.BuffTile ~= nil and secureCall(Game.BuffTile, buffName) ~= nil
 end
 
 local function hasMaterialBuff(materialName)
@@ -54,6 +54,9 @@ Connections:Add("starmaterials", ReplicatedStorage.Events.LocalFX.OnClientEvent:
 end))
 
 local function hasStar(starAura)
+	if Buffs[starAura] then
+		return true
+	end
 	local star = activeStars[starAura]
 	if star and star.character == LocalPlayer.Character and os.clock() < star.expires then
 		return true
@@ -175,21 +178,31 @@ local function useStarMaterials()
 	end
 end
 
-Threads:Add("starmaterials", function()
-	while task.wait(0.25) do
-		local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-		local inChallenge = gameFrames.RBChallenge.Visible and gameFrames.RBChallenge.Position.X.Scale < 0.9
-		if Threads:Get("Autofarm") and not State.stop and not inChallenge and root and fieldAt(root.Position) then
-			local ok, err = pcall(useStarMaterials)
-			if not ok then
-				Console.warn("Star materials:", err)
-				task.wait(5)
+local function ensureStarThread()
+	if Threads:Get("starmaterials") then
+		return
+	end
+	Threads:Add("starmaterials", function()
+		while task.wait(0.25) do
+			local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			local inChallenge = gameFrames.RBChallenge.Visible and gameFrames.RBChallenge.Position.X.Scale < 0.9
+			if Threads:Get("Autofarm") and not State.stop and not inChallenge and root and fieldAt(root.Position) then
+				local ok, err = pcall(useStarMaterials)
+				if not ok then
+					Console.warn("Star materials:", err)
+					task.wait(5)
+				end
 			end
 		end
-	end
-end)
+	end)
+end
+
+ensureStarThread()
 
 function useMaterials(options)
+	if not options.RBC and not options.Skip then
+		ensureStarThread()
+	end
 	local callback
 	for _, materialName in ipairs({
 		[1] = "Gumdrops",
