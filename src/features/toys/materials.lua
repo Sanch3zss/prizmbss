@@ -7,14 +7,6 @@ local overriddenBy = {
 	["Tropical Drink"] = { "Super Smoothie" },
 	["Purple Potion"] = { "Super Smoothie" },
 }
-local starAuras = {
-	PopStar = "Pop Star Aura",
-	ScorchingStar = "Scorching Star Aura",
-	GummyStar = "Gummy Star Aura",
-}
-local starSawTexture = ReplicatedStorage.Gui.TileDisplay.PassiveTile:FindFirstChild("Star Saw Icon")
-local starSawIcon = starSawTexture and string.match(starSawTexture.Texture, "%d+") or "5101566678"
-local activeStars = {}
 local withoutBuff = { Gumdrops = true, Snowflake = true, ["Jelly Beans"] = true }
 
 local function hasBuff(buffName)
@@ -33,67 +25,17 @@ local function hasMaterialBuff(materialName)
 	return false
 end
 
-Connections:Add("starmaterials", ReplicatedStorage.Events.LocalFX.OnClientEvent:Connect(function(effect, info)
-	local character = LocalPlayer.Character
-	if type(info) ~= "table" or not character then
-		return
-	end
-	local starAura = starAuras[effect]
-	if starAura and info.Char == character then
-		if info.Action == "Make" or info.Action == "Grow" and not activeStars[starAura] then
-			activeStars[starAura] = {
-				character = character,
-				expires = os.clock() + ReplicatedStorage.Config[effect .. "Dur"].Value,
-			}
-		elseif info.Action == "Destroy" then
-			activeStars[starAura] = nil
-		end
-	elseif effect == "StarSaw" and info.Root and info.Root:IsDescendantOf(character) then
-		State.starsaw = os.clock() - math.max(workspace.ServerTick.Value - info.Start, 0)
-	end
-end))
-
-local function hasStar(starAura)
-	if Buffs[starAura] then
-		return true
-	end
-	local star = activeStars[starAura]
-	if star and star.character == LocalPlayer.Character and os.clock() < star.expires then
-		return true
-	end
-	return hasBuff(starAura)
-end
-
-local function getStarSawTile()
-	for _, grid in ipairs(LocalPlayer.PlayerGui.ScreenGui:GetChildren()) do
-		if grid.Name == "TileGrid" then
-			for _, child in ipairs(grid:GetChildren()) do
-				local object = child:FindFirstChild("BG")
-				local icon = object and object:FindFirstChild("Icon")
-				if icon and string.match(icon.Image, "%d+") == starSawIcon then
-					return object
-				end
-			end
-		end
-	end
-end
-
-local function getStarSawCount()
-	local tile = getStarSawTile()
-	return tile and tonumber(tile.Text.Text) or 0
-end
-
 local function isStarActive(entry)
-	return entry[4] and hasStar("Pop Star Aura")
-		or entry[5] and hasStar("Scorching Star Aura")
-		or entry[6] and hasStar("Gummy Star Aura")
+	return entry[4] and Buffs["Pop Star Aura"]
+		or entry[5] and Buffs["Scorching Star Aura"]
+		or entry[6] and Buffs["Gummy Star Aura"]
 end
 
 local function isSawStarActive(entry)
 	if entry[4] or entry[5] or entry[6] then
 		return isStarActive(entry)
 	end
-	return hasStar("Pop Star Aura") or hasStar("Scorching Star Aura") or hasStar("Gummy Star Aura")
+	return Buffs["Pop Star Aura"] or Buffs["Scorching Star Aura"] or Buffs["Gummy Star Aura"]
 end
 
 local function isStarSawWanted(entry)
@@ -109,7 +51,7 @@ local function activateStarSaw(entry)
 		if not isStarSawWanted(entry) then
 			return
 		end
-		local count = getStarSawCount()
+		local count = getPassiveCount("Star Saw")
 		if not Inventory:Use("Stinger", true) then
 			return
 		end
@@ -120,7 +62,7 @@ local function activateStarSaw(entry)
 		if not isStarSawDue() then
 			return
 		end
-		if getStarSawCount() < count then
+		if getPassiveCount("Star Saw") < count then
 			break
 		end
 	end
@@ -132,7 +74,7 @@ local function getStarSawProblem(entry)
 		return "Auto Use Materials is off"
 	elseif not entry[1] then
 		return "Stinger is off in Configure Materials"
-	elseif not getStarSawTile() then
+	elseif not hasPassive("Star Saw") then
 		return "no Star Saw passive on the amulet"
 	elseif not Inventory:Has({ Stinger = 1 }) then
 		return "no stingers"
@@ -284,11 +226,11 @@ function useMaterials(options)
 			callback = Console.log
 		else
 			local entry = Settings.toys.materials2 and Settings.toys.materials2[materialName]
-			local starSawWanted = materialName == "Stinger" and isStarSawWanted(entry) and getStarSawTile()
+			local starSawWanted = materialName == "Stinger" and isStarSawWanted(entry) and hasPassive("Star Saw")
 			if starSawWanted and isStarSawDue() then
 				continue
 			end
-			local matches = materialName == "Stinger" and options.Starsaw and not starSawWanted and getStarSawTile()
+			local matches = materialName == "Stinger" and options.Starsaw and not starSawWanted and hasPassive("Star Saw")
 			if matches then
 				local material = Cache.Materials[materialName]
 				matches = not material

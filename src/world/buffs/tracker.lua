@@ -40,6 +40,7 @@ graphIcons = {
 	["1442725244"] = "bombcombo", ["8083447646"] = "balloonaura", ["2000457501"] = "inspire",
 	["2499514197"] = "honeymark", ["2499540966"] = "pollenmark", ["6077288982"] = "festivemark",
 	["253828517"] = "melody", ["3080919019"] = "jbshare", ["5101691186"] = "guiding", ["247421299"] = "clock",
+	["5101328809"] = "popstar", ["5101329167"] = "scorchingstar", ["5101329457"] = "gummystar",
 	["7052520309"] = "tideblessing", ["4866023853"] = "mondo", ["8173559749"] = "precisemark",
 }
 materialIcons = {
@@ -61,9 +62,6 @@ nectarIcons = {
 bearIcons = { "1472425802", "1472580249", "1472532912", "1472491940", "1837410537", "2032949183", "1489734171" }
 buffIcons = {
 	["5144723635"] = { name = "BubbleBloat", value = "Bar", graph = "bloat" },
-	["5101328809"] = { name = "Pop Star Aura", graph = "popstar" },
-	["5101329167"] = { name = "Scorching Star Aura", value = "Text", graph = "scorchingstar" },
-	["5101329457"] = { name = "Gummy Star Aura", graph = "gummystar" },
 	["1472256444"] = { name = "BabyLove", graph = "babylove" },
 	["8172818074"] = { name = "Precision", value = "Both", graph = "precision" },
 	["15460474729"] = { name = "PuffBlessing", value = "Both" },

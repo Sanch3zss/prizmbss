@@ -74,6 +74,7 @@ return {
 	"data/nav_graph",
 	{ path = "world/buffs/tracker", env = "buffs" },
 	{ path = "world/buffs/boosters", env = "buffs" },
+	"world/buffs/stars",
 	"world/game_events/local_fx",
 	"world/game_events/client_calls",
 	"world/game_events/tokens",

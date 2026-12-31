@@ -4,7 +4,7 @@ function doQuests(fromStart)
 	local autoquest = Settings.autoquest
 	local autofarm = Settings.autofarm
 	local starAura = autofarm.autopopstar and (Buffs["Pop Star Aura"] or Buffs["Tidal Surge"])
-		or autofarm.autoscorchingstar and Buffs["Scorching Star Aura"] or autofarm.autogummystar and Buffs["Gummy Star Aura"]
+		or autofarm.autoscorchingstar and Buffs["Scorching Star Aura"] or autofarm.autogummystar and Buffs["Gummy Star Aura"] or isStarNear()
 	if not starAura then
 		if autoquest.enabled and autoquest.stickerseeker then
 			Quests.UseSeekerMachine()

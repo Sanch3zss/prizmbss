@@ -38,7 +38,7 @@ function doChores()
 	local autofarm = Settings.autofarm
 	local toys = Settings.toys
 	if (not autofarm.autopopstar or not Buffs["Pop Star Aura"] and not Buffs["Tidal Surge"])
-		and (not autofarm.autoscorchingstar or not Buffs["Scorching Star Aura"]) and (not autofarm.autogummystar or not Buffs["Gummy Star Aura"]) then
+		and (not autofarm.autoscorchingstar or not Buffs["Scorching Star Aura"]) and (not autofarm.autogummystar or not Buffs["Gummy Star Aura"]) and not isStarNear() then
 		if autofarm.farmfireflies then
 			if Lighting.ClockTime >= 19 then
 				farmFireflies()
