@@ -1,14 +1,39 @@
+local function hasBuffTile(buffName)
+	if not Game.BuffTile then
+		return false
+	end
+	local tile = secureCall(Game.BuffTile, buffName)
+	if not tile then
+		return false
+	end
+	local dur = tonumber(tile.TimerDur) or 0
+	local start = tonumber(tile.TimerStart) or 0
+	return dur > 0 and (os.time() - start) < dur
+end
+
 local function hasMaterialBuff(materialName)
 	if Buffs.Materials[string.gsub(materialName, " ", "")] then
 		return true
 	end
-	if Game.BuffTile then
-		local tile = secureCall(Game.BuffTile, materialName)
-		if tile then
-			local dur = tonumber(tile.TimerDur) or 0
-			local start = tonumber(tile.TimerStart) or 0
-			if dur == 0 or (os.time() - start) < dur then
-				return true
+	return hasBuffTile(materialName)
+end
+
+local function hasStarAura(starName)
+	if Buffs[starName] then
+		return true
+	end
+	return hasBuffTile(starName)
+end
+
+local function hasStarSawReady()
+	for _, grid in ipairs({ State.passivesgrid, State.boostsgrid }) do
+		if grid then
+			for _, child in ipairs(grid:GetChildren()) do
+				local object = child:FindFirstChild("BG")
+				local icon = object and object:FindFirstChild("Icon")
+				if icon and string.match(icon.Image, "%d+") == "5101566678" then
+					return true
+				end
 			end
 		end
 	end
@@ -98,7 +123,7 @@ function useMaterials(options)
 		else
 			local entry = Settings.toys.materials2 and Settings.toys.materials2[materialName]
 			local matches = materialName == "Stinger" and (options.Starsaw or Settings.toys.materials and entry and entry[1] and entry[7]
-				and (Buffs["Pop Star Aura"] or Buffs["Scorching Star Aura"] or Buffs["Gummy Star Aura"]))
+				and (hasStarAura("Pop Star Aura") or hasStarAura("Scorching Star Aura") or hasStarAura("Gummy Star Aura")))
 			if matches then
 				local material = Cache.Materials[materialName]
 				matches = not material
@@ -108,23 +133,7 @@ function useMaterials(options)
 				end
 			end
 			if matches then
-				local done = nil
-				for _, child in ipairs(State.passivesgrid:GetChildren()) do
-					local object = child:FindFirstChild("BG")
-					if object then
-						local icon = object:FindFirstChild("Icon")
-						if not icon or string.match(icon.Image, "%d+") ~= "5101566678" then
-							done = nil
-							continue
-						end
-						done = true
-					else
-						done = nil
-						continue
-					end
-					break
-				end
-				if not done or not Inventory:Use(materialName, true) then
+				if not hasStarSawReady() or not Inventory:Use(materialName, true) then
 					continue
 				end
 				callback = Console.log
@@ -199,9 +208,9 @@ function useMaterials(options)
 									end
 								end
 								if not matches then
-									local starActive = (entry[4] and Buffs["Pop Star Aura"])
-										or (entry[5] and Buffs["Scorching Star Aura"])
-										or (entry[6] and Buffs["Gummy Star Aura"])
+									local starActive = (entry[4] and hasStarAura("Pop Star Aura"))
+										or (entry[5] and hasStarAura("Scorching Star Aura"))
+										or (entry[6] and hasStarAura("Gummy Star Aura"))
 									if starActive and not hasMaterialBuff(materialName) then
 										local material = Cache.Materials[materialName]
 										matches = not material or os.time() - material > 5
