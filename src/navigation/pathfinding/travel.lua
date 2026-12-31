@@ -1,4 +1,26 @@
+function formatPosition(position)
+	return string.format("%.0f, %.0f, %.0f", position.X, position.Y, position.Z)
+end
+
+local function describeStall(target)
+	local position = getRoot().Position
+	local rayParams = RaycastParams.new()
+	rayParams.FilterDescendantsInstances = { LocalPlayer.Character }
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local hit = workspace:Raycast(position, target - position, rayParams)
+	return "stuck at " .. formatPosition(position) .. " going to " .. formatPosition(target)
+		.. (if hit then ", blocked by " .. hit.Instance:GetFullName() else ", nothing in the way")
+end
+
+local function describeInterrupt()
+	if getHumanoid().Health == 0 then
+		return "died"
+	end
+	return if State.fasttween then "interrupted by a rare item" else "interrupted"
+end
+
 function tweenTo(position, slow, keepHeight)
+	State.travelproblem = nil
 	if getHumanoid().Health == 0 then
 		error("return", 0)
 	end
@@ -63,7 +85,11 @@ function tweenTo(position, slow, keepHeight)
 		RunService.Heartbeat:Wait()
 	end
 	if tweennoclip ~= State.tweennoclip then
+		State.travelproblem = "flight " .. describeInterrupt()
 		return
+	end
+	if distanceTo(position) > 4 then
+		State.travelproblem = if getHumanoid().Health == 0 then "died" else "flight timed out"
 	end
 	stopMovement()
 end
@@ -77,11 +103,13 @@ function walkPath(position, placeName)
 	if getHumanoid().Health == 0 then
 		error("return", 0)
 	end
+	State.travelproblem = nil
 	waitForLanding()
 	State.break1 = nil
 	local cannon = Settings.vars.cannon
 	local path, reason = findPath(getRoot().Position, position, cannon)
 	if not path then
+		State.travelproblem = "no path from " .. formatPosition(getRoot().Position)
 		if reason == "unreachable" then
 			Console.warn("No path found", placeName and "(" .. placeName .. ")" or nil)
 			task.wait(0.3)
@@ -100,12 +128,15 @@ function walkPath(position, placeName)
 	end
 	for index, part in ipairs(path) do
 		if State.break1 or getHumanoid().Health == 0 then
+			State.travelproblem = "walk " .. describeInterrupt()
 			break
 		end
 		if part.Label ~= "" and part.Label ~= "Jump" and part.Label ~= "Jump1" then
 			State.traveluntil = nil
 			State.pathspeedcap = nil
+			State.travelproblem = "failed at " .. part.Label
 			SpecialMoves[part.Label](part.Position)
+			State.travelproblem = nil
 			continue
 		end
 		local position = getRoot().Position
@@ -166,6 +197,7 @@ function walkPath(position, placeName)
 			end
 			local dt = RunService.Heartbeat:Wait()
 			if State.break1 or getHumanoid().Health == 0 then
+				State.travelproblem = "walk " .. describeInterrupt()
 				break
 			end
 			if not needsPrecision then
@@ -180,6 +212,7 @@ function walkPath(position, placeName)
 				elseif count > (jumpedOnStall and 0.55 or 0.35) then
 					State.pathspeedcap = nil
 					State.traveluntil = nil
+					State.travelproblem = describeStall(part.Position)
 					stopMovement()
 					return
 				end
@@ -198,6 +231,7 @@ function goTo(position, placeName, slow)
 		return
 	end
 	if State.fasttween then
+		State.travelproblem = "interrupted by a rare item"
 		error("return", 0)
 	end
 	State.stopface = true
@@ -237,6 +271,9 @@ function goToField()
 			local field = fieldAt(getRoot().Position)
 			Console.warn("Failed to move to", fieldName)
 			Console.warn("Player field", field and field.Name or "nil")
+			if State.travelproblem then
+				Console.warn("Reason:", State.travelproblem)
+			end
 			error("return", 0)
 		end
 		State.stopface = nil

@@ -802,18 +802,25 @@ do
 				return math.abs(offset.Y) < 13 and (offset * Vector3.new(1, 0, 1)).Magnitude < 13
 			end
 
+			State.travelproblem = nil
 			local ok, result = pcall(goTo, spot, "Rune")
+			local problem = State.travelproblem
 			if not ok and result ~= "return" then
 				error(result, 0)
 			end
 			if State.stop or getHumanoid().Health == 0 then
 				error("return", 0)
 			end
-			if not isInReach() and distanceTo(spot) < 150 then
-				tweenTo(if math.abs(rune.CFrame.Position.Y - spot.Y) < 13 then spot else front, nil, true)
+			if not isInReach() then
+				if distanceTo(spot) < 150 then
+					tweenTo(if math.abs(rune.CFrame.Position.Y - spot.Y) < 13 then spot else front, nil, true)
+					problem = (problem or "walk ended early") .. "; " .. (State.travelproblem or "flight ended out of reach")
+				else
+					problem = (problem or "walk ended early") .. "; too far to fly"
+				end
 			end
 			State.stopface = nil
-			return isInReach()
+			return isInReach(), problem
 		end
 
 		for _, model in ipairs(folder:GetChildren()) do
@@ -843,8 +850,12 @@ do
 				Anomalies.tried[id] = os.clock() - 270
 				Console.log(if action == "Change" then "Changing rune shape:" else "Activating rune:", anomaly.field)
 				logActivity(3, "Going to rune")
-				if not goToRune(rune) then
+				local reached, problem = goToRune(rune)
+				if not reached then
 					Console.warn("Failed to reach the rune in", anomaly.field)
+					Console.warn("Reason:", problem)
+					Console.warn("Player at", formatPosition(getRoot().Position), "rune at", formatPosition(rune.CFrame.Position),
+						"distance", math.round(distanceTo(rune.CFrame.Position)))
 					return
 				end
 				stopMovement()
