@@ -14,9 +14,20 @@ function isMobReady(spawner, strict)
 	if spawner.Name == "CoconutCrab" and Objects and next(Objects.cococrab) ~= nil then
 		return
 	end
+	local cached = getCachedTime(spawner.Name)
+	if cached and os.time() < cached then
+		if not strict then
+			return true
+		end
+		local rem = cached - os.time()
+		return if rem > 60 then string.format("%02i:%02i", math.floor(rem / 60), math.floor(rem % 60)) else math.floor(rem) .. "s"
+	end
 	local monsterTime = Game:Cache({ "MonsterTimes", spawner.Name })
 	local cooldown = secureCall(Game.ClientMonsterTools, spawner.Name)
 	if not monsterTime or not cooldown then
+		if spawner.timer and spawner.timer.Visible then
+			return if strict then spawner.timer.Text else true
+		end
 		return
 	end
 	local remaining = cooldown - (workspace:GetServerTimeNow() - monsterTime)
