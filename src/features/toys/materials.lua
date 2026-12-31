@@ -7,6 +7,14 @@ local overriddenBy = {
 	["Tropical Drink"] = { "Super Smoothie" },
 	["Purple Potion"] = { "Super Smoothie" },
 }
+local starAuras = {
+	PopStar = "Pop Star Aura",
+	ScorchingStar = "Scorching Star Aura",
+	GummyStar = "Gummy Star Aura",
+}
+local starSawTexture = ReplicatedStorage.Gui.TileDisplay.PassiveTile:FindFirstChild("Star Saw Icon")
+local starSawIcon = starSawTexture and string.match(starSawTexture.Texture, "%d+") or "5101566678"
+local activeStars = {}
 local withoutBuff = { Gumdrops = true, Snowflake = true, ["Jelly Beans"] = true }
 
 local function hasBuff(buffName)
@@ -25,16 +33,44 @@ local function hasMaterialBuff(materialName)
 	return false
 end
 
-local function getStarSawTile()
-	local starSawIcon = ReplicatedStorage.Gui.TileDisplay.PassiveTile:FindFirstChild("Star Saw Icon")
-	if not starSawIcon then
+Connections:Add("starmaterials", ReplicatedStorage.Events.LocalFX.OnClientEvent:Connect(function(effect, info)
+	local character = LocalPlayer.Character
+	if type(info) ~= "table" or not character then
 		return
 	end
-	for _, child in ipairs(State.passivesgrid:GetChildren()) do
-		local object = child:FindFirstChild("BG")
-		local icon = object and object:FindFirstChild("Icon")
-		if icon and icon.Image == starSawIcon.Texture then
-			return object
+	local starAura = starAuras[effect]
+	if starAura and info.Char == character then
+		if info.Action == "Make" or info.Action == "Grow" and not activeStars[starAura] then
+			activeStars[starAura] = {
+				character = character,
+				expires = os.clock() + ReplicatedStorage.Config[effect .. "Dur"].Value,
+			}
+		elseif info.Action == "Destroy" then
+			activeStars[starAura] = nil
+		end
+	elseif effect == "StarSaw" and info.Root and info.Root:IsDescendantOf(character) then
+		State.starsaw = os.clock() - math.max(workspace.ServerTick.Value - info.Start, 0)
+	end
+end))
+
+local function hasStar(starAura)
+	local star = activeStars[starAura]
+	if star and star.character == LocalPlayer.Character and os.clock() < star.expires then
+		return true
+	end
+	return hasBuff(starAura)
+end
+
+local function getStarSawTile()
+	for _, grid in ipairs(LocalPlayer.PlayerGui.ScreenGui:GetChildren()) do
+		if grid.Name == "TileGrid" then
+			for _, child in ipairs(grid:GetChildren()) do
+				local object = child:FindFirstChild("BG")
+				local icon = object and object:FindFirstChild("Icon")
+				if icon and string.match(icon.Image, "%d+") == starSawIcon then
+					return object
+				end
+			end
 		end
 	end
 end
@@ -45,19 +81,24 @@ local function getStarSawCount()
 end
 
 local function isStarActive(entry)
-	return entry[4] and hasBuff("Pop Star Aura")
-		or entry[5] and hasBuff("Scorching Star Aura")
-		or entry[6] and hasBuff("Gummy Star Aura")
+	return entry[4] and hasStar("Pop Star Aura")
+		or entry[5] and hasStar("Scorching Star Aura")
+		or entry[6] and hasStar("Gummy Star Aura")
 end
 
-local function isStarSawWanted(entry)
-	if not Settings.toys.materials or not entry or not entry[1] or not entry[7] then
-		return false
-	end
+local function isSawStarActive(entry)
 	if entry[4] or entry[5] or entry[6] then
 		return isStarActive(entry)
 	end
-	return hasBuff("Pop Star Aura") or hasBuff("Scorching Star Aura") or hasBuff("Gummy Star Aura")
+	return hasStar("Pop Star Aura") or hasStar("Scorching Star Aura") or hasStar("Gummy Star Aura")
+end
+
+local function isStarSawWanted(entry)
+	return Settings.toys.materials and entry and entry[1] and entry[7] and isSawStarActive(entry)
+end
+
+local function isStarSawDue()
+	return not State.starsaw or os.clock() - State.starsaw >= 30
 end
 
 local function activateStarSaw(entry)
@@ -73,12 +114,80 @@ local function activateStarSaw(entry)
 		Cache.Materials.Stinger = os.time()
 		saveConfig(true)
 		task.wait(1.2)
+		if not isStarSawDue() then
+			return
+		end
 		if getStarSawCount() < count then
 			break
 		end
 	end
 	State.starsaw = os.clock()
 end
+
+local function getStarSawProblem(entry)
+	if not Settings.toys.materials then
+		return "Auto Use Materials is off"
+	elseif not entry[1] then
+		return "Stinger is off in Configure Materials"
+	elseif not getStarSawTile() then
+		return "no Star Saw passive on the amulet"
+	elseif not Inventory:Has({ Stinger = 1 }) then
+		return "no stingers"
+	end
+end
+
+local function useStarSaw()
+	local entry = Settings.toys.materials2 and Settings.toys.materials2.Stinger
+	if not entry or not entry[7] or not isSawStarActive(entry) then
+		State.starsawproblem = nil
+		return
+	end
+	if not isStarSawDue() then
+		return
+	end
+	local problem = getStarSawProblem(entry)
+	if not problem then
+		activateStarSaw(entry)
+	elseif problem ~= State.starsawproblem then
+		Console.warn("Star Saw skipped:", problem)
+	end
+	State.starsawproblem = problem
+end
+
+local function useStarMaterials()
+	useStarSaw()
+	if not Settings.toys.materials then
+		return
+	end
+	for materialName, entry in pairs(Settings.toys.materials2 or {}) do
+		if entry[1] and isStarActive(entry) and not hasMaterialBuff(materialName) then
+			local lastUse = Cache.Materials[materialName]
+			local cooldown = 5
+			if withoutBuff[materialName] then
+				cooldown = (entry[2] or 15) * (materialName == "Jelly Beans" and 60 or 1)
+			end
+			if (not lastUse or os.time() - lastUse > cooldown) and Inventory:Use(materialName, true) then
+				Console.log("Using material:", materialName)
+				Cache.Materials[materialName] = os.time()
+				saveConfig(true)
+			end
+		end
+	end
+end
+
+Threads:Add("starmaterials", function()
+	while task.wait(0.25) do
+		local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		local inChallenge = gameFrames.RBChallenge.Visible and gameFrames.RBChallenge.Position.X.Scale < 0.9
+		if Threads:Get("Autofarm") and not State.stop and not inChallenge and root and fieldAt(root.Position) then
+			local ok, err = pcall(useStarMaterials)
+			if not ok then
+				Console.warn("Star materials:", err)
+				task.wait(5)
+			end
+		end
+	end
+end)
 
 function useMaterials(options)
 	local callback
@@ -163,12 +272,7 @@ function useMaterials(options)
 		else
 			local entry = Settings.toys.materials2 and Settings.toys.materials2[materialName]
 			local starSawWanted = materialName == "Stinger" and isStarSawWanted(entry) and getStarSawTile()
-			if starSawWanted and (not State.starsaw or os.clock() - State.starsaw >= 30) then
-				if not Threads:Get("starsaw") then
-					Threads:Add("starsaw", function()
-						activateStarSaw(entry)
-					end)
-				end
+			if starSawWanted and isStarSawDue() then
 				continue
 			end
 			local matches = materialName == "Stinger" and options.Starsaw and not starSawWanted and getStarSawTile()
@@ -253,16 +357,6 @@ function useMaterials(options)
 										local material = Cache.Materials[materialName]
 										matches = os.time() - material > (entry[2] or 15) * ((materialName == "Gumdrops" or materialName == "Stinger" or materialName == "Snowflake")
 											and 1 or 60)
-									end
-								end
-								if not matches then
-									if isStarActive(entry) and not hasMaterialBuff(materialName) then
-										local material = Cache.Materials[materialName]
-										local cooldown = 5
-										if withoutBuff[materialName] then
-											cooldown = (entry[2] or 15) * (materialName == "Jelly Beans" and 60 or 1)
-										end
-										matches = not material or os.time() - material > cooldown
 									end
 								end
 							end
