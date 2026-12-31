@@ -80,7 +80,10 @@ Connections:Add("passives", events.PlayerAbilityEvent.OnClientEvent:Connect(func
 			passives[name] = false
 		else
 			local count = change.Action ~= "Use" and change.Values and tonumber(change.Values[1]) or 0
-			passives[name] = { count = count, updated = os.clock() }
+			local passive = passives[name]
+			if not passive or passive.count ~= count then
+				passives[name] = { count = count, updated = os.clock() }
+			end
 		end
 	end
 end))

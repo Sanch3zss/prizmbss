@@ -2,13 +2,10 @@
 
 local REPO = "Sanch3zss/prizmbss"
 local BRANCH = "main"
-local MIRRORS = {
-	"https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH,
-	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. BRANCH,
+local COMMIT_SOURCES = {
+	{ url = "https://api.github.com/repos/" .. REPO .. "/git/ref/heads/" .. BRANCH, pattern = '"sha":%s*"(%x+)"' },
+	{ url = "https://github.com/" .. REPO .. "/commits/" .. BRANCH .. ".atom", pattern = "Commit/(%x+)" },
 }
-if type(_G.PRIZM_BASE_URL) == "string" and _G.PRIZM_BASE_URL ~= "" then
-	table.insert(MIRRORS, 1, string.gsub(_G.PRIZM_BASE_URL, "/+$", ""))
-end
 
 local function isValidResponse(body)
 	if type(body) ~= "string" or #body == 0 then
@@ -39,12 +36,50 @@ local function httpGetRaw(url)
 	return nil, body
 end
 
+local function getLatestCommit()
+	local commit
+	local pending = #COMMIT_SOURCES
+	for _, source in ipairs(COMMIT_SOURCES) do
+		task.spawn(function()
+			local body = httpGetRaw(source.url)
+			local sha = body and string.match(body, source.pattern)
+			if sha and #sha == 40 then
+				commit = commit or sha
+			end
+			pending -= 1
+		end)
+	end
+	local startTime = os.clock()
+	while not commit and pending > 0 and os.clock() - startTime < 6 do
+		task.wait()
+	end
+	return commit
+end
+
+local function getMirrors()
+	local ref = getLatestCommit()
+	if not ref then
+		warn("[Prizm] Failed to get the latest commit, files may be outdated")
+		ref = BRANCH
+	end
+	local mirrors = {
+		"https://raw.githubusercontent.com/" .. REPO .. "/" .. ref,
+		"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. ref,
+	}
+	if type(_G.PRIZM_BASE_URL) == "string" and _G.PRIZM_BASE_URL ~= "" then
+		local customUrl = string.gsub(_G.PRIZM_BASE_URL, "/+$", "")
+		table.insert(mirrors, 1, customUrl)
+	end
+	return mirrors
+end
+
 local function bootstrap()
+	local mirrors = getMirrors()
 	local baseEnv = getfenv(0)
 	local Env = setmetatable({}, { __index = baseEnv })
 	local mirrorIndex = 1
 	Env.Prizm = Env
-	Env.PrizmConfig = { baseUrl = MIRRORS[mirrorIndex] }
+	Env.PrizmConfig = { baseUrl = mirrors[mirrorIndex] }
 	Env.PrizmReload = bootstrap
 
 	local subEnvs = {}
@@ -74,9 +109,9 @@ local function bootstrap()
 
 		local lastErr
 		local startIdx = mirrorIndex
-		for offset = 0, #MIRRORS - 1 do
-			local idx = ((startIdx - 1 + offset) % #MIRRORS) + 1
-			local base = MIRRORS[idx]
+		for offset = 0, #mirrors - 1 do
+			local idx = ((startIdx - 1 + offset) % #mirrors) + 1
+			local base = mirrors[idx]
 			local url = base .. "/" .. relPath
 			for attempt = 1, 2 do
 				local body, err = httpGetRaw(url)
