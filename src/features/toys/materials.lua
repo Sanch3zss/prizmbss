@@ -1,3 +1,20 @@
+local function hasMaterialBuff(materialName)
+	if Buffs.Materials[string.gsub(materialName, " ", "")] then
+		return true
+	end
+	if Game.BuffTile then
+		local tile = secureCall(Game.BuffTile, materialName)
+		if tile then
+			local dur = tonumber(tile.TimerDur) or 0
+			local start = tonumber(tile.TimerStart) or 0
+			if dur == 0 or (os.time() - start) < dur then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function useMaterials(options)
 	local callback
 	for _, materialName in ipairs({
@@ -96,7 +113,7 @@ function useMaterials(options)
 					local object = child:FindFirstChild("BG")
 					if object then
 						local icon = object:FindFirstChild("Icon")
-						if not icon or icon.Image ~= "http://www.roblox.com/asset/?id=5101566678" then
+						if not icon or string.match(icon.Image, "%d+") ~= "5101566678" then
 							done = nil
 							continue
 						end
@@ -182,16 +199,12 @@ function useMaterials(options)
 									end
 								end
 								if not matches then
-									matches = not Buffs.Materials[string.gsub(materialName, " ", "")] and (entry[4] and Buffs["Pop Star Aura"] or entry[5] and Buffs["Scorching Star Aura"]
-										or entry[6] and Buffs["Gummy Star Aura"])
-									if matches then
+									local starActive = (entry[4] and Buffs["Pop Star Aura"])
+										or (entry[5] and Buffs["Scorching Star Aura"])
+										or (entry[6] and Buffs["Gummy Star Aura"])
+									if starActive and not hasMaterialBuff(materialName) then
 										local material = Cache.Materials[materialName]
-										matches = not material
-										if material then
-											local material = Cache.Materials[materialName]
-											matches = os.time() - material > (entry[2] or 15) * ((materialName == "Gumdrops" or materialName == "Stinger" or materialName == "Snowflake")
-												and 1 or 60)
-										end
+										matches = not material or os.time() - material > 5
 									end
 								end
 							end
